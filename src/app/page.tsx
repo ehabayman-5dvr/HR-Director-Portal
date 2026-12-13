@@ -1,10 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
+import { LayoutGrid, Lock } from 'lucide-react';
 import { CareersUploadCard } from '@/components/careers/careers-upload-card';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { UserAccountMenu } from '@/components/user-account-menu';
+import { getOptionalHrUser } from '@/lib/auth';
 
-export default function CareersPage() {
+export default async function CareersPage() {
+  const hrUser = await getOptionalHrUser();
   return (
     <div className="relative flex min-h-screen flex-col bg-[var(--bg)] text-[var(--t)]">
       <div className="careers-grid-bg" aria-hidden="true" />
@@ -49,13 +52,26 @@ export default function CareersPage() {
 
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
-          <Link
-            href="/login"
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--b)] bg-[var(--s)] px-3.5 text-[13px] font-semibold text-[var(--t)] transition-colors hover:border-[var(--b2)] hover:bg-[var(--s2)]"
-          >
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>HR login</span>
-          </Link>
+          {hrUser ? (
+            <>
+              <Link
+                href="/dashboard"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--b)] bg-[var(--s)] px-3.5 text-[13px] font-semibold text-[var(--t)] transition-colors hover:border-[var(--b2)] hover:bg-[var(--s2)]"
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>CV Library</span>
+              </Link>
+              <UserAccountMenu user={hrUser} showDashboardLink />
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--b)] bg-[var(--s)] px-3.5 text-[13px] font-semibold text-[var(--t)] transition-colors hover:border-[var(--b2)] hover:bg-[var(--s2)]"
+            >
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>HR login</span>
+            </Link>
+          )}
         </div>
       </header>
 

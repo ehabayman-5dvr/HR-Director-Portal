@@ -1,9 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { AlertTriangle, ChevronLeft, ShieldAlert } from 'lucide-react';
 import { GoogleSignInButton } from '@/components/auth/google-signin-button';
 import { LoginCvShowcase } from '@/components/auth/login-cv-showcase';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { getOptionalHrUser } from '@/lib/auth';
 
 interface LoginPageProps {
   searchParams: Promise<{ error?: string }>;
@@ -11,6 +13,12 @@ interface LoginPageProps {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { error } = await searchParams;
+  if (!error) {
+    const hrUser = await getOptionalHrUser();
+    if (hrUser) {
+      redirect('/dashboard');
+    }
+  }
 
   return (
     <div className="grid min-h-screen w-full grid-cols-1 bg-[var(--bg)] text-[var(--t)] lg:grid-cols-[minmax(0,1.1fr)_minmax(420px,1fr)]">

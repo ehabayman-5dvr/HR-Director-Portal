@@ -4,18 +4,10 @@ import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useTheme } from '@/components/theme-provider';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { cn, getInitials } from '@/lib/utils';
+import { UserAccountMenu } from '@/components/user-account-menu';
+import { cn } from '@/lib/utils';
 import type { HrUser } from '@/lib/auth-core';
 
 interface HrHeaderProps {
@@ -25,9 +17,6 @@ interface HrHeaderProps {
 export function HrHeader({ user }: HrHeaderProps) {
   const pathname = usePathname();
   const { theme } = useTheme();
-
-  const displayName = user.fullName || user.email.split('@')[0] || 'HR User';
-  const initials = getInitials(user.fullName || user.email);
   const isLibraryActive = pathname === '/dashboard' || pathname.startsWith('/cv/');
 
   return (
@@ -53,7 +42,10 @@ export function HrHeader({ user }: HrHeaderProps) {
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="ml-4 flex items-center gap-1 text-[13.5px] font-semibold">
+        <nav
+          aria-label="Primary"
+          className="ml-4 flex items-center gap-1 text-[13.5px] font-semibold"
+        >
           <Link
             href="/dashboard"
             className={cn(
@@ -76,43 +68,7 @@ export function HrHeader({ user }: HrHeaderProps) {
 
       <div className="flex items-center gap-3">
         <ThemeToggle />
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label="Account menu"
-              className="flex cursor-pointer items-center gap-2.5 rounded-full border border-[var(--b)] bg-[var(--s)] py-1 pl-1 pr-3 text-[13px] font-semibold text-[var(--t)] transition-colors hover:border-[var(--b2)] hover:bg-[var(--s2)]"
-            >
-              <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-[#2C8C9E] text-xs font-bold text-white">
-                {initials}
-              </span>
-              <span className="hidden max-w-[160px] truncate sm:inline">
-                {displayName}
-              </span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel className="flex flex-col gap-0.5">
-              <span className="text-xs font-semibold text-[var(--t)]">{displayName}</span>
-              <span className="truncate text-[11px] font-normal text-[var(--t3)]">
-                {user.email}
-              </span>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <form action="/auth/signout" method="post">
-              <DropdownMenuItem asChild>
-                <button
-                  type="submit"
-                  className="flex w-full items-center gap-2 text-left text-[var(--dg)]"
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  Sign out
-                </button>
-              </DropdownMenuItem>
-            </form>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <UserAccountMenu user={user} />
       </div>
     </header>
   );

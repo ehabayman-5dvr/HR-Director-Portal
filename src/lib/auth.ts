@@ -138,3 +138,23 @@ export async function requireHrApiUser(): Promise<
     errorResponse: NextResponse.json({ error: 'Authentication required.' }, { status: 401 }),
   };
 }
+
+/**
+ * Non-throwing optional HR session check for public pages (e.g. `/` and `/login`).
+ * Returns null without hitting PostgreSQL when no Supabase session cookie exists.
+ */
+export async function getOptionalHrUser(): Promise<HrUser | null> {
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  ) {
+    return null;
+  }
+
+  try {
+    const result = await getVerifiedHrSession();
+    return result.status === 'authorized' ? result.user : null;
+  } catch {
+    return null;
+  }
+}
