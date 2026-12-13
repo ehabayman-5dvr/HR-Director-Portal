@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09090b;
+  --s: #121215;
+  --s2: #17171b;
+  --s3: #1f1f24;
+  --b: #26262c;
+  --b2: #34343c;
+  --t: #f4f4f6;
+  --t2: #b0b0bb;
+  --t3: #8c8c97;
+  --br: #ff4d89;
+  --btn: #d9124f;
+  --btn-hover: #e51858;
+  --brs: rgba(255, 47, 117, 0.12);
+  --ok: #2fd08f;
+  --ok-bg: rgba(47, 208, 143, 0.14);
+  --warn: #e9a53a;
+  --warn-bg: rgba(233, 165, 58, 0.14);
+  --dg: #ff6b70;
+  --dg-bg: rgba(224, 53, 60, 0.14);
+  --shimmer: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f5f7;
+  --s: #ffffff;
+  --s2: #f7f7f9;
+  --s3: #efeff3;
+  --b: #e4e4ea;
+  --b2: #d2d2da;
+  --t: #161616;
+  --t2: #50505c;
+  --t3: #6b6b77;
+  --br: #d4124f;
+  --btn: #d9124f;
+  --btn-hover: #bf0e44;
+  --brs: rgba(238, 22, 96, 0.09);
+  --ok: #14875a;
+  --ok-bg: rgba(20, 135, 90, 0.12);
+  --warn: #9a5a00;
+  --warn-bg: rgba(154, 90, 0, 0.12);
+  --dg: #c62a31;
+  --dg-bg: rgba(198, 42, 49, 0.12);
+  --shimmer: rgba(0, 0, 0, 0.05);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+  color: var(--t);
+  font-family: var(--font-sans);
+  accent-color: var(--btn);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Modern scrollbar progressive enhancement */
+html {
+  scrollbar-color: var(--b2) transparent;
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--b2);
+    border-radius: 999px;
+  }
+}
+
+/* Focus ring accessibility */
+:focus-visible {
+  outline: 2px solid var(--br);
+  outline-offset: 2px;
+}
+
+/* Theme-aware Skeleton Shimmer (Zero-CLS) */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: var(--s3);
+  background-image: linear-gradient(
+    90deg,
+    var(--s3) 25%,
+    var(--shimmer) 50%,
+    var(--s3) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background-image: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
