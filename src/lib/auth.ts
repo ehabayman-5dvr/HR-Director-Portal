@@ -2,10 +2,12 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import { eq } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import { db } from '@/db';
 import { allowedUsers } from '@/db/schema';
 import {
+  getAllowlistKeys,
+  resolveAllowlistMatch,
   verifyAllowlistedSession,
   type AllowlistVerificationResult,
   type HrUser,
@@ -47,13 +49,14 @@ export async function createSupabaseServerClient() {
 }
 
 async function lookupAllowedUser(normalizedEmail: string) {
+  const keys = getAllowlistKeys(normalizedEmail);
   const rows = await db
     .select({ email: allowedUsers.email, role: allowedUsers.role })
     .from(allowedUsers)
-    .where(eq(allowedUsers.email, normalizedEmail))
-    .limit(1);
+    .where(inArray(allowedUsers.email, keys))
+    .limit(2);
 
-  return rows[0] ?? null;
+  return resolveAllowlistMatch(normalizedEmail, rows);
 }
 
 export async function getVerifiedHrSession(): Promise<AllowlistVerificationResult> {

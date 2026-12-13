@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getInitials, normalizeEmail } from '@/lib/utils';
-import { verifyAllowlistedSession } from '@/lib/auth-core';
+import {
+  getAllowlistKeys,
+  resolveAllowlistMatch,
+  verifyAllowlistedSession,
+} from '@/lib/auth-core';
 
 describe('utils: normalizeEmail & getInitials', () => {
   it('normalizes mixed-case and padded emails', () => {
@@ -74,5 +78,47 @@ describe('auth-core: verifyAllowlistedSession', () => {
 
     expect(result).toEqual({ status: 'error' });
     expect(signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe('auth-core: domain wildcard & exact allowlist resolution', () => {
+  it('builds exact email and @domain keys for valid emails', () => {
+    expect(getAllowlistKeys('ehab@5d-vr.com')).toEqual(['ehab@5d-vr.com', '@5d-vr.com']);
+    expect(getAllowlistKeys('invalid-email')).toEqual(['invalid-email']);
+  });
+
+  it('matches @5d-vr.com wildcard entry for company emails', () => {
+    const rows = [{ email: '@5d-vr.com', role: 'hr_user' }];
+    expect(resolveAllowlistMatch('ehab@5d-vr.com', rows)).toEqual({
+      email: '@5d-vr.com',
+      role: 'hr_user',
+    });
+  });
+
+  it('gives exact email match precedence over @domain wildcard', () => {
+    const rows = [
+      { email: '@5d-vr.com', role: 'hr_user' },
+      { email: 'ehab@5d-vr.com', role: 'admin' },
+    ];
+    expect(resolveAllowlistMatch('ehab@5d-vr.com', rows)).toEqual({
+      email: 'ehab@5d-vr.com',
+      role: 'admin',
+    });
+  });
+
+  it('does not match external emails against @5d-vr.com', () => {
+    const rows = [{ email: '@5d-vr.com', role: 'hr_user' }];
+    expect(resolveAllowlistMatch('user@gmail.com', rows)).toBeNull();
+  });
+
+  it('matches explicit external emails by exact row', () => {
+    const rows = [
+      { email: '@5d-vr.com', role: 'hr_user' },
+      { email: 'partner@external.com', role: 'hr_user' },
+    ];
+    expect(resolveAllowlistMatch('partner@external.com', rows)).toEqual({
+      email: 'partner@external.com',
+      role: 'hr_user',
+    });
   });
 });

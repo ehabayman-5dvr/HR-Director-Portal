@@ -1,8 +1,11 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { allowedUsers } from './schema';
 import { normalizeEmail } from '../lib/utils';
+
+config({ path: '.env.local' });
+config();
 
 async function main() {
   const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
@@ -25,16 +28,23 @@ async function main() {
   const db = drizzle(client);
 
   try {
-    for (const [index, email] of emails.entries()) {
+    let assignedAdmin = false;
+    for (const email of emails) {
+      const isDomainWildcard = email.startsWith('@');
+      const role = !isDomainWildcard && !assignedAdmin ? 'admin' : 'hr_user';
+      if (role === 'admin') {
+        assignedAdmin = true;
+      }
+
       await db
         .insert(allowedUsers)
         .values({
           email,
-          role: index === 0 ? 'admin' : 'hr_user',
+          role,
         })
         .onConflictDoNothing({ target: allowedUsers.email });
     }
-    console.log(`Seeded ${emails.length} allowlisted email(s) into public.allowed_users.`);
+    console.log(`Seeded ${emails.length} allowlisted entry/entries into public.allowed_users.`);
   } finally {
     await client.end();
   }

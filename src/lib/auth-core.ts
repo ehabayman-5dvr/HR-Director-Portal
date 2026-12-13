@@ -25,6 +25,44 @@ export interface AllowlistDeps {
 }
 
 /**
+ * Returns lookup keys for an email: the exact normalized email plus its
+ * `@domain` wildcard key (e.g., `["sara@5d-vr.com", "@5d-vr.com"]`).
+ */
+export function getAllowlistKeys(normalizedEmail: string): string[] {
+  const parts = normalizedEmail.split('@');
+  if (parts.length !== 2) {
+    return [normalizedEmail];
+  }
+  const [local, domain] = parts;
+  if (!local || !domain) {
+    return [normalizedEmail];
+  }
+  return [normalizedEmail, `@${domain}`];
+}
+
+/**
+ * Resolves the matching allowlist row, giving exact email matches precedence
+ * over `@domain` wildcard entries so individual users can be promoted to admin.
+ */
+export function resolveAllowlistMatch(
+  normalizedEmail: string,
+  rows: { email: string; role: string }[]
+): { email: string; role: string } | null {
+  const exact = rows.find((row) => row.email === normalizedEmail);
+  if (exact) {
+    return exact;
+  }
+
+  const keys = getAllowlistKeys(normalizedEmail);
+  const domainKey = keys[1];
+  if (!domainKey) {
+    return null;
+  }
+
+  return rows.find((row) => row.email === domainKey) ?? null;
+}
+
+/**
  * Pure, framework-agnostic allowlist verifier.
  * Fails closed on DB errors and immediately signs out non-allowlisted accounts.
  */
@@ -58,7 +96,8 @@ export async function verifyAllowlistedSession(
         avatarUrl: candidate.avatarUrl,
       },
     };
-  } catch {
+  } catch (err) {
+    console.error('[auth] Allowlist verification failed:', err);
     return { status: 'error' };
   }
 }
