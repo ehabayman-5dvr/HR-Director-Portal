@@ -148,7 +148,7 @@ export interface AIProvider {
 * **Invite-Only Enforcement:** Maintain `public.allowed_users` (`email TEXT PRIMARY KEY`, `role`, `created_at`). Verify membership using a Drizzle query in `requireHrUser()` on OAuth callback, protected Server Components/layouts, and all `/api/documents/*` routes. Any Google account not on the allowlist is immediately signed out and redirected to `/login?error=access_restricted`.
 * **Shared Workspace:** All allowlisted HR users have full read/write access to the shared `documents` collection.
 * **Public Careers Rate Limiting:** `POST /api/public/upload` checks `public.public_upload_rate_limits` via Drizzle using an HMAC-SHA256 hash of the client IP keyed with a secret server salt (`RATE_LIMIT_SALT`):
-  * Configured via `PUBLIC_UPLOAD_RATE_LIMIT_MAX` (default `5`) and `PUBLIC_UPLOAD_RATE_LIMIT_WINDOW_MINUTES` (default `60`).
+  * Configured via `PUBLIC_UPLOAD_RATE_LIMIT_MAX` (default `1`) and `PUBLIC_UPLOAD_RATE_LIMIT_WINDOW_MINUTES` (default `60`).
   * Setting either variable to `0` disables rate limiting completely.
   * Exceeding the limit returns `429 Too Many Requests` before touching storage or OpenAI.
   * Authenticated HR uploads (`POST /api/documents/upload`) are completely exempt.

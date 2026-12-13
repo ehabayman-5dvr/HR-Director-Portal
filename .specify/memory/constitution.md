@@ -75,9 +75,10 @@ All UI MUST faithfully implement the 5D Talent dark/light dual-theme design syst
 3. **Schema & Migration Discipline:** Every Drizzle schema change MUST be accompanied by a generated SQL migration (`drizzle-kit generate`) including `CREATE EXTENSION IF NOT EXISTS vector;` in the initial migration.
 4. **Incremental Step-by-Step Verification (NON-NEGOTIABLE):** Never implement large untested batches in parallel. Build one small phase/step at a time—setting up, testing, and verifying (`tsc --noEmit`, unit tests, lint, and/or build as applicable) before advancing to the next step so defects are caught immediately.
 5. **Verification Gate:** Before marking any feature slice complete, TypeScript (`tsc --noEmit`), ESLint, unit/integration tests for core libraries (`ai.ts`, `storage.ts`, rate-limiter, search query builder), and a production build (`next build`) MUST pass.
+6. **Commit Message Handoff (NON-NEGOTIABLE):** After completing and verifying every phase/task checkpoint, ALWAYS provide a concise, copy-paste-ready conventional commit message summarizing the implemented changes before moving to the next phase.
 
 ## Governance
 
 This Constitution supersedes ad-hoc design choices and informal defaults. Any deviation from these principles (e.g., adding an external queue, changing embedding dimensions from `1536`, or introducing a new database client) requires an explicit Constitutional Amendment documented and approved by the project owner prior to implementation.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-09
+**Version**: 1.0.0 | **Ratified**: 2026-12-09 | **Last Amended**: 2026-12-13
