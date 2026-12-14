@@ -524,3 +524,90 @@ html {
   opacity: 0;
   animation: careers-burst 900ms 620ms var(--ease-out) forwards;
 }
+
+/* Scoped paper typography for sanitized DOCX previews */
+.cv-docx-paper {
+  color: #1d1d22;
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.cv-docx-paper h1,
+.cv-docx-paper h2 {
+  font-family: var(--font-display);
+  color: #111114;
+  letter-spacing: -0.02em;
+  margin: 1.25em 0 0.45em;
+  line-height: 1.25;
+}
+
+.cv-docx-paper h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-top: 0;
+}
+
+.cv-docx-paper h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  border-bottom: 1px solid #e6e6ea;
+  padding-bottom: 4px;
+}
+
+.cv-docx-paper h3,
+.cv-docx-paper h4 {
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111114;
+  margin: 1.1em 0 0.35em;
+}
+
+.cv-docx-paper p {
+  margin: 0.45em 0;
+}
+
+.cv-docx-paper ul,
+.cv-docx-paper ol {
+  margin: 0.4em 0 0.9em;
+  padding-left: 1.25rem;
+}
+
+.cv-docx-paper li {
+  margin: 0.2em 0;
+  color: #35353d;
+}
+
+.cv-docx-paper a {
+  color: #c2104f;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cv-docx-paper blockquote {
+  margin: 0.75em 0;
+  padding-left: 0.9rem;
+  border-left: 3px solid #d4124f;
+  color: #4b4b55;
+}
+
+.cv-docx-paper table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9em 0;
+  font-size: 12.5px;
+}
+
+.cv-docx-paper th,
+.cv-docx-paper td {
+  border: 1px solid #e4e4ea;
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.cv-docx-paper th {
+  background: #f7f7f9;
+  font-weight: 600;
+}

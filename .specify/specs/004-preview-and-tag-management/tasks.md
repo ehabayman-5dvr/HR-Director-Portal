@@ -33,10 +33,10 @@ description: "Atomic task list for 004-preview-and-tag-management"
 
 **Independent Test**: Open a `.pdf`, `.docx`, and `.doc` on `/cv/[id]`, verify native preview + Download CV work for all three formats, verify Prev/Next navigation, and verify `loading.tsx` + inline preview skeleton render cleanly in Dark and Light modes.
 
-- [ ] T006 [P] [US1] Build `src/app/(hr)/cv/[id]/loading.tsx` (zero-CLS split-screen skeleton matching `CVView.dc.html` with `--s3` shimmer, `aria-busy="true"`, `prefers-reduced-motion`) and `src/app/(hr)/cv/[id]/not-found.tsx`
-- [ ] T007 [P] [US1] Build `src/components/cv/cv-profile-sidebar.tsx` matching `4 · CV full-screen view-html/CVView.dc.html` (avatar, `candidate_name ?? file_name`, `current_title`, inline `review_reasons` callout banner when `needs_review` is true, Download CV + Edit Tags + Delete actions, 2x2 facts grid, Skills Found + confidence %, Contact info)
-- [ ] T008 [US1] Build `src/components/cv/cv-document-viewer.tsx` fetching `/api/documents/[id]/preview` with an inline document canvas skeleton while loading, rendering inline PDF viewer (`<iframe>`/`<object>` + zoom/open/refresh expired URL), sanitized DOCX HTML inside the white paper canvas, or legacy `.doc` extracted text + download banner
-- [ ] T009 [US1] Build `src/components/cv/cv-detail-client.tsx` and `src/app/(hr)/cv/[id]/page.tsx` (fetching document + adjacent Prev/Next IDs + index/total via Drizzle) with keyboard shortcuts (`ArrowUp`/`ArrowDown` or `j`/`k` for Prev/Next, `Escape` back to library)
+- [x] T006 [P] [US1] Build `src/app/(hr)/cv/[id]/loading.tsx` (zero-CLS split-screen skeleton matching `CVView.dc.html` with `--s3` shimmer, `aria-busy="true"`, `prefers-reduced-motion`) and `src/app/(hr)/cv/[id]/not-found.tsx`
+- [x] T007 [P] [US1] Build `src/components/cv/cv-profile-sidebar.tsx` matching `4 · CV full-screen view-html/CVView.dc.html` (avatar, `candidate_name ?? file_name`, `current_title`, inline `review_reasons` callout banner when `needs_review` is true, Download CV + Edit Tags + Delete actions, 2x2 facts grid, Skills Found + confidence %, Contact info)
+- [x] T008 [US1] Build `src/components/cv/cv-document-viewer.tsx` fetching `/api/documents/[id]/preview` with an inline document canvas skeleton while loading, rendering inline PDF viewer (`<iframe>`/`<object>` + zoom/open/refresh expired URL), sanitized DOCX HTML inside the white paper canvas, or legacy `.doc` extracted text + download banner
+- [x] T009 [US1] Build `src/components/cv/cv-detail-client.tsx` and `src/app/(hr)/cv/[id]/page.tsx` (fetching document + adjacent Prev/Next IDs + index/total via Drizzle) with keyboard shortcuts (`ArrowUp`/`ArrowDown` or `j`/`k` for Prev/Next, `Escape` back to library)
 
 ---
 
