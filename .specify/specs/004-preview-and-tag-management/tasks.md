@@ -46,9 +46,9 @@ description: "Atomic task list for 004-preview-and-tag-management"
 
 **Independent Test**: Edit tags on a `needs_review` CV (confirm optimistic update, rollback on forced error, `edited_fields` recorded, semantic search finds new skill within seconds); delete a CV via confirmation modal (confirm both storage object and DB row are removed).
 
-- [ ] T010 [US2] Build `src/components/cv/edit-tags-drawer.tsx` (accessible Radix Dialog slide-over with focus trap, chip add/remove inputs for `job_categories`, `skills`, `languages`, `seniority_level` enum select, `experience_years` integer input, contact/identity inputs, `summary` textarea, `needs_review` toggle, inline Zod errors, and optimistic save + rollback)
-- [ ] T011 [P] [US3] Build `src/components/cv/delete-confirm-modal.tsx` matching `5 · Upload & delete states-html/States.dc.html` with permanent-deletion warning, focus trap, Escape dismiss, and loading/disabled confirm state
-- [ ] T012 [US2] Wire `<EditTagsDrawer />`, `<DeleteConfirmModal />`, and direct original-file download (`GET /api/documents/[id]/preview` -> `downloadUrl`) into both `src/components/cv/cv-detail-client.tsx` and `src/components/dashboard/dashboard-client.tsx`
+- [x] T010 [US2] Build `src/components/cv/edit-tags-drawer.tsx` (accessible Radix Dialog slide-over with focus trap, chip add/remove inputs for `job_categories`, `skills`, `languages`, `seniority_level` enum select, `experience_years` integer input, contact/identity inputs, `summary` textarea, `needs_review` toggle, inline Zod errors, and optimistic save + rollback)
+- [x] T011 [P] [US3] Build `src/components/cv/delete-confirm-modal.tsx` matching `5 · Upload & delete states-html/States.dc.html` with permanent-deletion warning, focus trap, Escape dismiss, and loading/disabled confirm state
+- [x] T012 [US2] Wire `<EditTagsDrawer />`, `<DeleteConfirmModal />`, and direct original-file download (`GET /api/documents/[id]/preview` -> `downloadUrl`) into both `src/components/cv/cv-detail-client.tsx` and `src/components/dashboard/dashboard-client.tsx`
 
 ---
 

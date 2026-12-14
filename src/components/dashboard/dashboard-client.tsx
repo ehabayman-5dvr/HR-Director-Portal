@@ -3,6 +3,11 @@
 import * as React from 'react';
 import { AlertTriangle, FileSearch, Inbox, Upload } from 'lucide-react';
 import {
+  DeleteConfirmModal,
+  type DeleteCvTarget,
+} from '@/components/cv/delete-confirm-modal';
+import { EditTagsDrawer } from '@/components/cv/edit-tags-drawer';
+import {
   ActiveFilterChips,
   type DashboardViewMode,
 } from '@/components/dashboard/active-filter-chips';
@@ -19,15 +24,40 @@ import {
 import { PaginationBar } from '@/components/dashboard/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { HrUploadModal } from '@/components/upload/hr-upload-modal';
+import type { CvDetailDocument } from '@/lib/document-types';
+import type { DocumentPreviewPayload } from '@/lib/preview';
 import type {
   DashboardDocumentItem,
   DashboardStats,
   FilterFacets,
-} from '@/lib/search';
+} from '@/lib/search-types';
 
 const VIEW_STORAGE_KEY = 'hr-director-dashboard-view';
 const ANTI_FLASH_THRESHOLD_MS = 150;
 const POLL_INTERVAL_MS = 3000;
+
+function toDashboardItem(doc: CvDetailDocument): DashboardDocumentItem {
+  return {
+    id: doc.id,
+    fileName: doc.fileName,
+    fileType: doc.fileType,
+    source: doc.source,
+    candidateName: doc.candidateName,
+    currentTitle: doc.currentTitle,
+    jobCategories: doc.jobCategories,
+    seniorityLevel: doc.seniorityLevel,
+    experienceYears: doc.experienceYears,
+    skills: doc.skills,
+    languages: doc.languages,
+    summary: doc.summary,
+    processingStatus: doc.processingStatus,
+    errorMessage: doc.errorMessage,
+    confidence: doc.confidence,
+    needsReview: doc.needsReview,
+    reviewReasons: doc.reviewReasons,
+    uploadedAt: new Date(doc.uploadedAt),
+  };
+}
 
 interface DashboardClientProps {
   initialItems: DashboardDocumentItem[];
@@ -81,8 +111,11 @@ export function DashboardClient({
   const [showSkeleton, setShowSkeleton] = React.useState(false);
   const [uploadModalOpen, setUploadModalOpen] = React.useState(false);
   const [retryingIds, setRetryingIds] = React.useState<Set<string>>(() => new Set());
+  const [editingDocId, setEditingDocId] = React.useState<string | null>(null);
+  const [deletingTarget, setDeletingTarget] = React.useState<DeleteCvTarget | null>(null);
 
   const abortRef = React.useRef<AbortController | null>(null);
+  const rollbackItemsRef = React.useRef<DashboardDocumentItem[] | null>(null);
   const queryStateRef = React.useRef<DashboardQueryState>(queryState);
   queryStateRef.current = queryState;
 
@@ -253,6 +286,38 @@ export function DashboardClient({
     []
   );
 
+  const handleDownload = React.useCallback(async (doc: DashboardDocumentItem) => {
+    try {
+      const res = await fetch(`/api/documents/${doc.id}/preview`, {
+        cache: 'no-store',
+      });
+      const data = (await res.json().catch(() => null)) as
+        | DocumentPreviewPayload
+        | { error?: string }
+        | null;
+
+      if (!res.ok || !data || !('downloadUrl' in data)) {
+        throw new Error(
+          data && 'error' in data && typeof data.error === 'string'
+            ? data.error
+            : 'Unable to generate download link.'
+        );
+      }
+
+      const link = window.document.createElement('a');
+      link.href = data.downloadUrl;
+      link.download = doc.fileName;
+      link.rel = 'noopener noreferrer';
+      window.document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      setFetchError(
+        err instanceof Error ? err.message : 'Unable to download original file.'
+      );
+    }
+  }, []);
+
   const hasActiveFilters =
     Boolean(queryState.q.trim()) ||
     queryState.jobCategories.length > 0 ||
@@ -411,6 +476,15 @@ export function DashboardClient({
               dimmed={isDimmed}
               retryingIds={retryingIds}
               onRetry={(doc) => void handleRetry(doc)}
+              onEditTags={(doc) => setEditingDocId(doc.id)}
+              onDownload={(doc) => void handleDownload(doc)}
+              onDelete={(doc) =>
+                setDeletingTarget({
+                  id: doc.id,
+                  displayName: doc.candidateName || doc.fileName,
+                  fileName: doc.fileName,
+                })
+              }
             />
           ) : (
             <DocumentCardView
@@ -418,6 +492,15 @@ export function DashboardClient({
               dimmed={isDimmed}
               retryingIds={retryingIds}
               onRetry={(doc) => void handleRetry(doc)}
+              onEditTags={(doc) => setEditingDocId(doc.id)}
+              onDownload={(doc) => void handleDownload(doc)}
+              onDelete={(doc) =>
+                setDeletingTarget({
+                  id: doc.id,
+                  displayName: doc.candidateName || doc.fileName,
+                  fileName: doc.fileName,
+                })
+              }
             />
           )}
 
@@ -436,6 +519,54 @@ export function DashboardClient({
         open={uploadModalOpen}
         onOpenChange={setUploadModalOpen}
         onDocumentsChanged={() => void fetchDocuments(queryState, { silent: true })}
+      />
+
+      <EditTagsDrawer
+        open={editingDocId !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingDocId(null);
+        }}
+        documentId={editingDocId}
+        onOptimisticSave={(updated) => {
+          rollbackItemsRef.current = items;
+          setItems((prev) =>
+            prev.map((row) =>
+              row.id === updated.id ? toDashboardItem(updated) : row
+            )
+          );
+        }}
+        onRollback={() => {
+          if (rollbackItemsRef.current) {
+            setItems(rollbackItemsRef.current);
+            rollbackItemsRef.current = null;
+          }
+        }}
+        onSaved={(updated) => {
+          rollbackItemsRef.current = null;
+          setItems((prev) =>
+            prev.map((row) =>
+              row.id === updated.id ? toDashboardItem(updated) : row
+            )
+          );
+          void fetchDocuments(queryStateRef.current, { silent: true });
+        }}
+      />
+
+      <DeleteConfirmModal
+        open={deletingTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeletingTarget(null);
+        }}
+        target={deletingTarget}
+        onDeleted={(deletedId) => {
+          setItems((prev) => prev.filter((row) => row.id !== deletedId));
+          setTotalFiltered((t) => Math.max(0, t - 1));
+          setStats((s) => ({
+            ...s,
+            totalCount: Math.max(0, s.totalCount - 1),
+          }));
+          void fetchDocuments(queryStateRef.current, { silent: true });
+        }}
       />
     </main>
   );

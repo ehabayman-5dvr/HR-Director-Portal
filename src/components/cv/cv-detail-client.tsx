@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowLeft, ArrowUp, X } from 'lucide-react';
 import { CvDocumentViewer } from '@/components/cv/cv-document-viewer';
 import { CvProfileSidebar } from '@/components/cv/cv-profile-sidebar';
+import { DeleteConfirmModal } from '@/components/cv/delete-confirm-modal';
+import { EditTagsDrawer } from '@/components/cv/edit-tags-drawer';
 import type { CvDetailDocument, CvNeighborNavigation } from '@/lib/document-types';
 import type { DocumentPreviewPayload } from '@/lib/preview';
 
@@ -33,14 +35,54 @@ export function CvDetailClient({
   const [doc, setDoc] = React.useState<CvDetailDocument>(initialDocument);
   const [downloadUrl, setDownloadUrl] = React.useState<string | null>(null);
   const [isLoadingDownload, setIsLoadingDownload] = React.useState(false);
+  const [isReanalyzing, setIsReanalyzing] = React.useState(false);
+  const [reanalyzeError, setReanalyzeError] = React.useState<string | null>(null);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
 
   React.useEffect(() => {
     setDoc(initialDocument);
     setDownloadUrl(null);
+    setIsReanalyzing(false);
+    setReanalyzeError(null);
   }, [initialDocument]);
 
   React.useEffect(() => {
+    if (doc.processingStatus !== 'processing') {
+      return;
+    }
+
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/documents/${doc.id}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as
+          | { document?: CvDetailDocument }
+          | null;
+        if (!cancelled && data?.document && data.document.processingStatus !== 'processing') {
+          setDoc(data.document);
+          setIsReanalyzing(false);
+          router.refresh();
+        }
+      } catch {
+        // Retry on next poll tick
+      }
+    };
+
+    const interval = window.setInterval(() => {
+      void poll();
+    }, 2000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [doc.id, doc.processingStatus, router]);
+
+  React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (editOpen || deleteOpen) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isEditableElement(event.target)) return;
 
@@ -58,7 +100,7 @@ export function CvDetailClient({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [navigation.prevId, navigation.nextId, router]);
+  }, [deleteOpen, editOpen, navigation.prevId, navigation.nextId, router]);
 
   const triggerDownload = React.useCallback(
     (url: string) => {
@@ -96,6 +138,36 @@ export function CvDetailClient({
       setIsLoadingDownload(false);
     }
   }, [doc.id, downloadUrl, triggerDownload]);
+
+  const handleReanalyze = React.useCallback(async () => {
+    if (isReanalyzing || doc.processingStatus === 'processing') return;
+
+    setIsReanalyzing(true);
+    setReanalyzeError(null);
+    const previousDoc = doc;
+
+    setDoc((prev) => ({
+      ...prev,
+      processingStatus: 'processing',
+      errorMessage: null,
+    }));
+
+    try {
+      const res = await fetch(`/api/documents/${doc.id}/retry`, {
+        method: 'POST',
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error ?? 'Unable to start re-analysis right now.');
+      }
+    } catch (err) {
+      setDoc(previousDoc);
+      setIsReanalyzing(false);
+      setReanalyzeError(
+        err instanceof Error ? err.message : 'Unable to start re-analysis right now.'
+      );
+    }
+  }, [doc, isReanalyzing]);
 
   return (
     <div className="flex min-h-[calc(100vh-64px)] flex-col bg-[var(--bg)]">
@@ -162,10 +234,42 @@ export function CvDetailClient({
         <CvProfileSidebar
           document={doc}
           isLoadingDownload={isLoadingDownload}
+          isReanalyzing={isReanalyzing}
+          reanalyzeError={reanalyzeError}
           onDownload={handleDownload}
+          onEditTags={() => setEditOpen(true)}
+          onReanalyze={() => void handleReanalyze()}
+          onDelete={() => setDeleteOpen(true)}
         />
         <CvDocumentViewer document={doc} onDownloadUrlReady={setDownloadUrl} />
       </div>
+
+      <EditTagsDrawer
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        documentId={doc.id}
+        initialDocument={doc}
+        onOptimisticSave={setDoc}
+        onSaved={(updated) => {
+          setDoc(updated);
+          router.refresh();
+        }}
+        onRollback={setDoc}
+      />
+
+      <DeleteConfirmModal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        target={{
+          id: doc.id,
+          displayName: doc.candidateName?.trim() || doc.fileName,
+          fileName: doc.fileName,
+        }}
+        onDeleted={() => {
+          router.push('/dashboard');
+          router.refresh();
+        }}
+      />
     </div>
   );
 }

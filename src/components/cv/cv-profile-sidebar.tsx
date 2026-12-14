@@ -11,6 +11,7 @@ import {
   MapPin,
   Pencil,
   Phone,
+  RotateCcw,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -25,8 +26,11 @@ import { getInitials } from '@/lib/utils';
 interface CvProfileSidebarProps {
   document: CvDetailDocument;
   isLoadingDownload: boolean;
+  isReanalyzing?: boolean;
+  reanalyzeError?: string | null;
   onDownload: () => void;
   onEditTags?: () => void;
+  onReanalyze?: () => void;
   onDelete?: () => void;
 }
 
@@ -41,8 +45,11 @@ function formatExperienceValue(years: number | null): string {
 export function CvProfileSidebar({
   document,
   isLoadingDownload,
+  isReanalyzing = false,
+  reanalyzeError,
   onDownload,
   onEditTags,
+  onReanalyze,
   onDelete,
 }: CvProfileSidebarProps) {
   const displayName = document.candidateName?.trim() || document.fileName;
@@ -56,9 +63,13 @@ export function CvProfileSidebar({
       ? Math.round(document.confidence * 100)
       : null;
   const hasHumanEdits = document.editedFields.length > 0;
+  const showProcessingBanner =
+    isReanalyzing || document.processingStatus === 'processing';
   const showReviewBanner =
-    document.needsReview || document.processingStatus === 'needs_review';
-  const showFailedBanner = document.processingStatus === 'failed';
+    !showProcessingBanner &&
+    (document.needsReview || document.processingStatus === 'needs_review');
+  const showFailedBanner =
+    !showProcessingBanner && document.processingStatus === 'failed';
 
   return (
     <aside className="flex w-full flex-1 basis-[360px] flex-col gap-5 border-b border-[var(--b)] px-6 py-7 sm:px-8 lg:max-w-[440px] lg:border-b-0 lg:border-r lg:pb-10">
@@ -81,7 +92,31 @@ export function CvProfileSidebar({
         </div>
       </div>
 
-      {/* Inline Review / Error Callout */}
+      {/* Inline Processing / Review / Error Callout */}
+      {showProcessingBanner ? (
+        <div
+          role="status"
+          className="rounded-xl border border-[var(--b2)] bg-[var(--s2)] px-4 py-3 text-xs text-[var(--t2)]"
+        >
+          <div className="flex items-center gap-2 font-semibold text-[var(--t)]">
+            <Loader2 className="h-4 w-4 flex-none animate-spin text-[var(--br)]" aria-hidden="true" />
+            <span>Re-analyzing CV with AI...</span>
+          </div>
+          <p className="mt-1 text-[11px]">
+            Updating untouched fields &amp; search embeddings while preserving your manual HR edits.
+          </p>
+        </div>
+      ) : null}
+
+      {reanalyzeError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--dg)]/30 bg-[var(--dg-bg)] px-4 py-3 text-xs text-[var(--dg)]"
+        >
+          {reanalyzeError}
+        </div>
+      ) : null}
+
       {showReviewBanner ? (
         <div
           role="status"
@@ -127,12 +162,12 @@ export function CvProfileSidebar({
       ) : null}
 
       {/* Primary Actions */}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={onDownload}
           disabled={isLoadingDownload}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-[var(--btn)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-[var(--btn)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--btn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoadingDownload ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -145,18 +180,34 @@ export function CvProfileSidebar({
         <button
           type="button"
           onClick={onEditTags}
-          disabled={!onEditTags}
+          disabled={!onEditTags || showProcessingBanner}
           title={onEditTags ? 'Edit extracted tags and candidate details' : 'Available in next step'}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[var(--b)] bg-[var(--s)] px-3.5 text-sm font-semibold text-[var(--t)] transition hover:border-[var(--b2)] hover:bg-[var(--s2)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[var(--b)] bg-[var(--s)] px-3.5 text-sm font-semibold text-[var(--t)] transition hover:border-[var(--b2)] hover:bg-[var(--s2)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Pencil className="h-4 w-4" aria-hidden="true" />
           Edit Tags
         </button>
 
+        {onReanalyze ? (
+          <button
+            type="button"
+            onClick={onReanalyze}
+            disabled={showProcessingBanner}
+            title="Re-run AI extraction & embeddings while keeping manual HR edits"
+            className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-[var(--b)] bg-[var(--s)] px-3.5 text-sm font-semibold text-[var(--t)] transition hover:border-[var(--b2)] hover:bg-[var(--s2)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RotateCcw
+              className={`h-4 w-4 ${showProcessingBanner ? 'animate-spin text-[var(--br)]' : ''}`}
+              aria-hidden="true"
+            />
+            {showProcessingBanner ? 'Analyzing...' : 'Re-analyze'}
+          </button>
+        ) : null}
+
         <button
           type="button"
           onClick={onDelete}
-          disabled={!onDelete}
+          disabled={!onDelete || showProcessingBanner}
           aria-label="Delete CV"
           title={onDelete ? 'Permanently delete this CV' : 'Available in next step'}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[var(--b)] bg-[var(--s)] px-3.5 text-sm font-semibold text-[var(--dg)] transition hover:border-[var(--dg)]/40 hover:bg-[var(--dg-bg)] disabled:cursor-not-allowed disabled:opacity-50"
