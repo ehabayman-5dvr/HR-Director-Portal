@@ -9,7 +9,7 @@ description: "Atomic task list for 003-dashboard-hybrid-search"
 
 ## Phase 1: Setup & Dependencies
 
-- [ ] T001 Install Radix UI popover/select primitives (`@radix-ui/react-popover`, `@radix-ui/react-select`) if not already installed
+- [x] T001 Install Radix UI popover/select primitives (`@radix-ui/react-popover`, `@radix-ui/react-select`) if not already installed
 
 ---
 
@@ -29,12 +29,12 @@ description: "Atomic task list for 003-dashboard-hybrid-search"
 
 **Independent Test**: Load `/dashboard`, verify SSR initial rows, toggle List <-> Card view, verify `processing` row transitions automatically without refresh, and verify `failed` row exposes a working **Retry** button.
 
-- [ ] T005 [P] [US1] Build `src/components/dashboard/dashboard-skeletons.tsx` (`ListViewSkeleton`, `CardViewSkeleton`, `DashboardPageSkeleton`) matching exact grid column proportions with `--s3` theme-aware shimmer, `aria-busy="true"`, `sr-only` label, and `prefers-reduced-motion` support
-- [ ] T006 [P] [US1] Build `src/app/(hr)/dashboard/loading.tsx` rendering `<DashboardPageSkeleton />` for zero-CLS App Router streaming
-- [ ] T007 [P] [US1] Build `src/components/dashboard/status-badge.tsx` implementing seniority pills (`Intern`, `Junior`, `Mid Level`, `Senior`, `Lead`, `Not detected` dashed amber pill) and status indicators (`processing`, `needs_review` with `review_reasons` tooltip/chips, `failed` with inline Retry action)
-- [ ] T008 [US1] Build `src/components/dashboard/document-list-view.tsx` matching `3 · Dashboard — CV library-html/Dashboard.dc.html` (Candidate avatar + `candidate_name ?? file_name` + `current_title`, Specialization dot + category + `+N`, Seniority pill, Experience + progress bar, Uploaded relative + date, Status, and Actions: Open CV, Edit Tags, Download, Delete, Retry)
-- [ ] T009 [P] [US1] Build `src/components/dashboard/document-card-view.tsx` rendering compact scan cards with candidate/file name, file type badge, top category/seniority/experience badges, status/`review_reasons`, upload date, and quick actions
-- [ ] T010 [P] [US1] Build `src/components/dashboard/pagination-bar.tsx` with rows-per-page selector (`10`, `25`, `50`) and page controls
+- [x] T005 [P] [US1] Build `src/components/dashboard/dashboard-skeletons.tsx` (`ListViewSkeleton`, `CardViewSkeleton`, `DashboardPageSkeleton`) matching exact grid column proportions with `--s3` theme-aware shimmer, `aria-busy="true"`, `sr-only` label, and `prefers-reduced-motion` support
+- [x] T006 [P] [US1] Build `src/app/(hr)/dashboard/loading.tsx` rendering `<DashboardPageSkeleton />` for zero-CLS App Router streaming
+- [x] T007 [P] [US1] Build `src/components/dashboard/status-badge.tsx` implementing seniority pills (`Intern`, `Junior`, `Mid Level`, `Senior`, `Lead`, `Not detected` dashed amber pill) and status indicators (`processing`, `needs_review` with `review_reasons` tooltip/chips, `failed` with inline Retry action)
+- [x] T008 [US1] Build `src/components/dashboard/document-list-view.tsx` matching `3 · Dashboard — CV library-html/Dashboard.dc.html` (Candidate avatar + `candidate_name ?? file_name` + `current_title`, Specialization dot + category + `+N`, Seniority pill, Experience + progress bar, Uploaded relative + date, Status, and Actions: Open CV, Edit Tags, Download, Delete, Retry)
+- [x] T009 [P] [US1] Build `src/components/dashboard/document-card-view.tsx` rendering compact scan cards with candidate/file name, file type badge, top category/seniority/experience badges, status/`review_reasons`, upload date, and quick actions
+- [x] T010 [P] [US1] Build `src/components/dashboard/pagination-bar.tsx` with rows-per-page selector (`10`, `25`, `50`) and page controls
 
 ---
 
