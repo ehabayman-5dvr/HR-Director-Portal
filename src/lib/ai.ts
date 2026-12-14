@@ -180,16 +180,21 @@ export function normalizeAndEvaluateExtraction(raw: RawCvExtraction): CvExtracti
   const job_categories = normalizeStringArray(raw.job_categories);
   const skills = normalizeStringArray(raw.skills);
   const languages = normalizeStringArray(raw.languages);
-  const experience_years =
+  const isStudentOrIntern =
+    Boolean(raw.is_student_or_intern) || raw.seniority_level === 'Intern';
+  let experience_years =
     typeof raw.experience_years === 'number' && Number.isFinite(raw.experience_years) && raw.experience_years >= 0
       ? Math.trunc(raw.experience_years)
       : null;
+  if (experience_years === null && isStudentOrIntern) {
+    experience_years = 0;
+  }
   const confidence = Math.max(0, Math.min(1, Number.isFinite(raw.confidence) ? raw.confidence : 0));
 
   const gate = evaluateReviewGate({
     candidate_name,
     current_title,
-    is_student_or_intern: Boolean(raw.is_student_or_intern),
+    is_student_or_intern: isStudentOrIntern,
     candidate_email,
     candidate_phone,
     job_categories,
@@ -203,7 +208,7 @@ export function normalizeAndEvaluateExtraction(raw: RawCvExtraction): CvExtracti
   return {
     candidate_name,
     current_title,
-    is_student_or_intern: Boolean(raw.is_student_or_intern),
+    is_student_or_intern: isStudentOrIntern,
     candidate_email,
     candidate_phone,
     job_categories,
@@ -259,6 +264,7 @@ const SYSTEM_EXTRACTION_PROMPT = [
   'Extract structured candidate metadata from the attached CV. Support English, Arabic, and mixed-language CVs.',
   'Never invent or guess missing information: if a field is not clearly stated, return null (or [] for arrays). Never output placeholder strings like "N/A", "none", or "not specified".',
   'Set is_student_or_intern to true ONLY if the candidate is clearly a current student, undergraduate, fresh student without full-time work history, or explicitly seeking/holding an internship.',
+  'For explicit students, undergraduates, or interns with no prior full-time employment history, set experience_years to 0.',
   'Grade confidence strictly from 0.0 to 1.0:',
   '- 0.85 to 1.00: Clear candidate_name, current_title (or explicit student/intern status), at least one contact method (candidate_email or candidate_phone), location, explicit roles, clear dates, and clear skills.',
   '- 0.60 to 0.84: All required identity/contact fields (candidate_name, current_title for non-students/non-interns, email or phone, location) are present, with minor inference needed for seniority or ongoing "Present" roles.',

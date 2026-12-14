@@ -127,6 +127,20 @@ describe('ai: normalization & deterministic review_reasons gate', () => {
     expect(res.review_reasons).toEqual([]);
   });
 
+  it('deterministically normalizes null experience_years to 0 for explicit students/interns', () => {
+    const res = normalizeAndEvaluateExtraction(
+      makeRawExtraction({
+        current_title: null,
+        is_student_or_intern: true,
+        seniority_level: 'Intern',
+        experience_years: null,
+      })
+    );
+    expect(res.experience_years).toBe(0);
+    expect(res.needs_review).toBe(false);
+    expect(res.review_reasons).toEqual([]);
+  });
+
   it('normalizes :null punctuation artifacts to null and reports concrete missing_contact & missing_location reasons', () => {
     const res = normalizeAndEvaluateExtraction(
       makeRawExtraction({
