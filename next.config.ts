@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['mammoth', 'word-extractor', 'sanitize-html'],
+  serverExternalPackages: ['mammoth', 'word-extractor'],
   images: {
     unoptimized: false,
   },
