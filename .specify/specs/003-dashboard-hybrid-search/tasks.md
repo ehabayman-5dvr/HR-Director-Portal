@@ -44,13 +44,13 @@ description: "Atomic task list for 003-dashboard-hybrid-search"
 
 **Independent Test**: Apply Specialization + Experience filters and a semantic query, refresh page to verify URL state restoration, clear individual chips and Clear All, and verify fast `< 150ms` refetches dim rows without skeleton flash.
 
-- [ ] T011 [US2] Build `src/components/dashboard/filter-toolbar.tsx` (semantic search input + Specialization, Seniority, Experience Range, Skills, Uploaded Date, and Status filter popovers with active count badges)
-- [ ] T012 [P] [US2] Build `src/components/dashboard/active-filter-chips.tsx` (removable filter chips, **Clear all**, `X of Y CVs` count, sort dropdown, and List/Card view toggle)
-- [ ] T013 [US2] Build `src/components/dashboard/dashboard-client.tsx` coordinating URL query sync, `150ms` anti-flash refetch state (dim if `< 150ms`, swap to active view's skeleton if slower), automatic 3-second polling ONLY while any visible document is `processing`, distinct empty states ("No CVs uploaded yet" vs "No CVs match your filters/search"), optimistic Retry trigger, and wiring to `<HrUploadModal />`
-- [ ] T014 [US1] Build `src/app/(hr)/dashboard/page.tsx` Server Component loading initial documents, stats, and facets via Drizzle and hydrating `<DashboardClient />`
+- [x] T011 [US2] Build `src/components/dashboard/filter-toolbar.tsx` (semantic search input + Specialization, Seniority, Experience Range, Skills, Uploaded Date, and Status filter popovers with active count badges)
+- [x] T012 [P] [US2] Build `src/components/dashboard/active-filter-chips.tsx` (removable filter chips, **Clear all**, `X of Y CVs` count, sort dropdown, and List/Card view toggle)
+- [x] T013 [US2] Build `src/components/dashboard/dashboard-client.tsx` coordinating URL query sync, `150ms` anti-flash refetch state (dim if `< 150ms`, swap to active view's skeleton if slower), automatic 3-second polling ONLY while any visible document is `processing`, distinct empty states ("No CVs uploaded yet" vs "No CVs match your filters/search"), optimistic Retry trigger, and wiring to `<HrUploadModal />`
+- [x] T014 [US1] Build `src/app/(hr)/dashboard/page.tsx` Server Component loading initial documents, stats, and facets via Drizzle and hydrating `<DashboardClient />`
 
 ---
 
 ## Phase 5: Verification Gate
 
-- [ ] T015 Run `npx tsc --noEmit`, `npm run lint`, `npx vitest run`, and `npm run build` — verify zero errors and confirm zero LLM chat completion calls in `src/lib/search.ts` and `src/app/api/documents/route.ts`
+- [x] T015 Run `npx tsc --noEmit`, `npm run lint`, `npx vitest run`, and `npm run build` — verify zero errors and confirm zero LLM chat completion calls in `src/lib/search.ts` and `src/app/api/documents/route.ts`

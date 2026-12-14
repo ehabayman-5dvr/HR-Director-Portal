@@ -19,84 +19,38 @@ import {
 import { z } from 'zod';
 import { db } from '@/db';
 import { documents } from '@/db/schema';
-import { embedText, SENIORITY_LEVELS } from '@/lib/ai';
-
-export const DOCUMENT_SORTS = ['newest', 'oldest', 'experience_desc'] as const;
-export type DocumentSort = (typeof DOCUMENT_SORTS)[number];
-
-export const UPLOADED_RANGES = ['today', '7d', '30d', '90d'] as const;
-export type UploadedRange = (typeof UPLOADED_RANGES)[number];
-
-export const PROCESSING_STATUSES = [
-  'processing',
-  'completed',
-  'needs_review',
-  'failed',
-] as const;
-export type ProcessingStatus = (typeof PROCESSING_STATUSES)[number];
-
-export const NOT_DETECTED_SENIORITY = 'Not detected' as const;
-export const SENIORITY_FILTER_OPTIONS = [
-  ...SENIORITY_LEVELS,
+import { embedText } from '@/lib/ai';
+import {
+  DOCUMENT_SORTS,
   NOT_DETECTED_SENIORITY,
-] as const;
+  PROCESSING_STATUSES,
+  SENIORITY_FILTER_OPTIONS,
+  UPLOADED_RANGES,
+  type DashboardDocumentItem,
+  type DashboardStats,
+  type DocumentSearchParams,
+  type DocumentSearchResult,
+  type DocumentSort,
+  type FilterFacets,
+  type ProcessingStatus,
+  type UploadedRange,
+} from '@/lib/search-types';
 
-export interface DocumentSearchParams {
-  q?: string;
-  jobCategories: string[];
-  seniority: string[];
-  minExperience?: number;
-  maxExperience?: number;
-  skills: string[];
-  status?: ProcessingStatus;
-  uploadedRange?: UploadedRange;
-  uploadedFrom?: Date;
-  uploadedTo?: Date;
-  sort: DocumentSort;
-  page: number;
-  limit: number;
-}
-
-export interface DashboardDocumentItem {
-  id: string;
-  fileName: string;
-  fileType: string;
-  source: string;
-  candidateName: string | null;
-  currentTitle: string | null;
-  jobCategories: string[];
-  seniorityLevel: string | null;
-  experienceYears: number | null;
-  skills: string[];
-  languages: string[];
-  summary: string | null;
-  processingStatus: string;
-  errorMessage: string | null;
-  confidence: number | null;
-  needsReview: boolean;
-  reviewReasons: string[];
-  uploadedAt: Date;
-}
-
-export interface DashboardStats {
-  totalCount: number;
-  newTodayCount: number;
-  needsReviewCount: number;
-}
-
-export interface FilterFacets {
-  jobCategories: string[];
-  skills: string[];
-}
-
-export interface DocumentSearchResult {
-  items: DashboardDocumentItem[];
-  total: number;
-  page: number;
-  limit: number;
-  mode: 'sql' | 'semantic';
-  searchWarning?: string;
-}
+export {
+  DOCUMENT_SORTS,
+  NOT_DETECTED_SENIORITY,
+  PROCESSING_STATUSES,
+  SENIORITY_FILTER_OPTIONS,
+  UPLOADED_RANGES,
+  type DashboardDocumentItem,
+  type DashboardStats,
+  type DocumentSearchParams,
+  type DocumentSearchResult,
+  type DocumentSort,
+  type FilterFacets,
+  type ProcessingStatus,
+  type UploadedRange,
+};
 
 type RawParamSource =
   | URLSearchParams
@@ -316,6 +270,17 @@ const DOCUMENT_SELECT_FIELDS = {
   uploadedAt: documents.uploadedAt,
 };
 
+export const MAX_SEMANTIC_COSINE_DISTANCE = 0.72;
+
+function getMaxSemanticDistance(): number {
+  const raw = process.env.SEMANTIC_SEARCH_MAX_DISTANCE?.trim();
+  if (!raw) return MAX_SEMANTIC_COSINE_DISTANCE;
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= 2
+    ? parsed
+    : MAX_SEMANTIC_COSINE_DISTANCE;
+}
+
 /**
  * Executes Mode A (pure Drizzle SQL) when `q` is empty, or Mode B (single
  * `embedText(q)` call + Drizzle SQL WHERE + pgvector `cosineDistance` ranking)
@@ -334,21 +299,33 @@ export async function executeDocumentSearch(
 
   if (mode === 'semantic' && params.q) {
     const embed = deps?.embed ?? embedText;
+    const pattern = `%${params.q}%`;
+    const keywordCond = or(
+      ilike(documents.candidateName, pattern),
+      ilike(documents.fileName, pattern),
+      ilike(documents.currentTitle, pattern),
+      ilike(documents.summary, pattern),
+      sql`array_to_string(${documents.skills}, ' ') ILIKE ${pattern}`,
+      sql`array_to_string(${documents.jobCategories}, ' ') ILIKE ${pattern}`
+    );
+
     try {
       queryVector = await embed(params.q);
-      filters.push(isNotNull(documents.summaryEmbedding));
+      const maxDistance = getMaxSemanticDistance();
+      const relevanceCond = or(
+        and(
+          isNotNull(documents.summaryEmbedding),
+          lte(cosineDistance(documents.summaryEmbedding, queryVector), maxDistance)
+        ),
+        keywordCond
+      );
+      if (relevanceCond) {
+        filters.push(relevanceCond);
+      }
     } catch (err) {
       console.error('[search] Embedding failed, falling back to SQL keyword match:', err);
       searchWarning =
         'Semantic search is temporarily unavailable; showing keyword matches instead.';
-      const pattern = `%${params.q}%`;
-      const keywordCond = or(
-        ilike(documents.candidateName, pattern),
-        ilike(documents.fileName, pattern),
-        ilike(documents.currentTitle, pattern),
-        ilike(documents.summary, pattern),
-        sql`array_to_string(${documents.skills}, ' ') ILIKE ${pattern}`
-      );
       if (keywordCond) {
         filters.push(keywordCond);
       }
@@ -359,6 +336,7 @@ export async function executeDocumentSearch(
 
   const orderBy = queryVector
     ? [
+        sql`CASE WHEN ${documents.summaryEmbedding} IS NULL THEN 1 ELSE 0 END ASC`,
         asc(cosineDistance(documents.summaryEmbedding, queryVector)),
         desc(documents.uploadedAt),
       ]
