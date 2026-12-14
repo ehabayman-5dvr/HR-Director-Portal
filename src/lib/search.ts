@@ -1,0 +1,447 @@
+import {
+  and,
+  arrayOverlaps,
+  asc,
+  cosineDistance,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '@/db';
+import { documents } from '@/db/schema';
+import { embedText, SENIORITY_LEVELS } from '@/lib/ai';
+
+export const DOCUMENT_SORTS = ['newest', 'oldest', 'experience_desc'] as const;
+export type DocumentSort = (typeof DOCUMENT_SORTS)[number];
+
+export const UPLOADED_RANGES = ['today', '7d', '30d', '90d'] as const;
+export type UploadedRange = (typeof UPLOADED_RANGES)[number];
+
+export const PROCESSING_STATUSES = [
+  'processing',
+  'completed',
+  'needs_review',
+  'failed',
+] as const;
+export type ProcessingStatus = (typeof PROCESSING_STATUSES)[number];
+
+export const NOT_DETECTED_SENIORITY = 'Not detected' as const;
+export const SENIORITY_FILTER_OPTIONS = [
+  ...SENIORITY_LEVELS,
+  NOT_DETECTED_SENIORITY,
+] as const;
+
+export interface DocumentSearchParams {
+  q?: string;
+  jobCategories: string[];
+  seniority: string[];
+  minExperience?: number;
+  maxExperience?: number;
+  skills: string[];
+  status?: ProcessingStatus;
+  uploadedRange?: UploadedRange;
+  uploadedFrom?: Date;
+  uploadedTo?: Date;
+  sort: DocumentSort;
+  page: number;
+  limit: number;
+}
+
+export interface DashboardDocumentItem {
+  id: string;
+  fileName: string;
+  fileType: string;
+  source: string;
+  candidateName: string | null;
+  currentTitle: string | null;
+  jobCategories: string[];
+  seniorityLevel: string | null;
+  experienceYears: number | null;
+  skills: string[];
+  languages: string[];
+  summary: string | null;
+  processingStatus: string;
+  errorMessage: string | null;
+  confidence: number | null;
+  needsReview: boolean;
+  reviewReasons: string[];
+  uploadedAt: Date;
+}
+
+export interface DashboardStats {
+  totalCount: number;
+  newTodayCount: number;
+  needsReviewCount: number;
+}
+
+export interface FilterFacets {
+  jobCategories: string[];
+  skills: string[];
+}
+
+export interface DocumentSearchResult {
+  items: DashboardDocumentItem[];
+  total: number;
+  page: number;
+  limit: number;
+  mode: 'sql' | 'semantic';
+  searchWarning?: string;
+}
+
+type RawParamSource =
+  | URLSearchParams
+  | Record<string, string | string[] | undefined>;
+
+function readValues(source: RawParamSource, keys: string[]): string[] {
+  const raw: string[] = [];
+
+  if (source instanceof URLSearchParams) {
+    for (const key of keys) {
+      for (const value of source.getAll(key)) {
+        raw.push(value);
+      }
+    }
+  } else {
+    for (const key of keys) {
+      const value = source[key];
+      if (typeof value === 'string') {
+        raw.push(value);
+      } else if (Array.isArray(value)) {
+        for (const item of value) {
+          if (typeof item === 'string') {
+            raw.push(item);
+          }
+        }
+      }
+    }
+  }
+
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of raw) {
+    for (const part of entry.split(',')) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      const lower = trimmed.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+function readSingle(source: RawParamSource, key: string): string | undefined {
+  if (source instanceof URLSearchParams) {
+    return source.get(key) ?? undefined;
+  }
+  const value = source[key];
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value[0];
+  return undefined;
+}
+
+function parseOptionalInt(raw: string | undefined, min = 0): number | undefined {
+  if (!raw || raw.trim() === '') return undefined;
+  const num = Number.parseInt(raw.trim(), 10);
+  if (!Number.isFinite(num) || num < min) return undefined;
+  return num;
+}
+
+function parseOptionalDate(raw: string | undefined): Date | undefined {
+  if (!raw || raw.trim() === '') return undefined;
+  const parsed = new Date(raw.trim());
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
+export function resolveUploadedRangeStart(range: UploadedRange, now = new Date()): Date {
+  if (range === 'today') {
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  }
+  const days = range === '7d' ? 7 : range === '30d' ? 30 : 90;
+  return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+}
+
+const EnumStatusSchema = z.enum(PROCESSING_STATUSES);
+const EnumSortSchema = z.enum(DOCUMENT_SORTS);
+const EnumRangeSchema = z.enum(UPLOADED_RANGES);
+
+export function parseDocumentSearchParams(
+  source: RawParamSource,
+  now = new Date()
+): DocumentSearchParams {
+  const rawQuery = readSingle(source, 'q')?.trim();
+  const q = rawQuery && rawQuery.length > 0 ? rawQuery : undefined;
+
+  const jobCategories = readValues(source, ['jobCategories', 'jobCategories[]', 'category']);
+  const seniority = readValues(source, ['seniority', 'seniority[]']);
+  const skills = readValues(source, ['skills', 'skills[]']);
+
+  let minExperience = parseOptionalInt(readSingle(source, 'minExperience'), 0);
+  let maxExperience = parseOptionalInt(readSingle(source, 'maxExperience'), 0);
+  if (
+    minExperience !== undefined &&
+    maxExperience !== undefined &&
+    minExperience > maxExperience
+  ) {
+    [minExperience, maxExperience] = [maxExperience, minExperience];
+  }
+
+  const statusParsed = EnumStatusSchema.safeParse(readSingle(source, 'status'));
+  const status = statusParsed.success ? statusParsed.data : undefined;
+
+  const rangeParsed = EnumRangeSchema.safeParse(readSingle(source, 'uploadedRange'));
+  const uploadedRange = rangeParsed.success ? rangeParsed.data : undefined;
+
+  const explicitFrom = parseOptionalDate(readSingle(source, 'uploadedFrom'));
+  const uploadedFrom =
+    explicitFrom ?? (uploadedRange ? resolveUploadedRangeStart(uploadedRange, now) : undefined);
+  const uploadedTo = parseOptionalDate(readSingle(source, 'uploadedTo'));
+
+  const sortParsed = EnumSortSchema.safeParse(readSingle(source, 'sort'));
+  const sort: DocumentSort = sortParsed.success ? sortParsed.data : 'newest';
+
+  const rawPage = parseOptionalInt(readSingle(source, 'page'), 1);
+  const page = rawPage ?? 1;
+
+  const rawLimit = parseOptionalInt(readSingle(source, 'limit'), 1);
+  const limit = Math.min(50, Math.max(1, rawLimit ?? 25));
+
+  return {
+    q,
+    jobCategories,
+    seniority,
+    minExperience,
+    maxExperience,
+    skills,
+    status,
+    uploadedRange,
+    uploadedFrom,
+    uploadedTo,
+    sort,
+    page,
+    limit,
+  };
+}
+
+export function resolveSearchMode(
+  params: Pick<DocumentSearchParams, 'q'>
+): 'sql' | 'semantic' {
+  return params.q && params.q.trim().length > 0 ? 'semantic' : 'sql';
+}
+
+export function computePaginationOffset(page: number, limit: number): number {
+  return (Math.max(1, page) - 1) * limit;
+}
+
+function buildSqlFilters(params: DocumentSearchParams): SQL[] {
+  const filters: SQL[] = [];
+
+  if (params.jobCategories.length > 0) {
+    filters.push(arrayOverlaps(documents.jobCategories, params.jobCategories));
+  }
+
+  if (params.seniority.length > 0) {
+    const includeNull = params.seniority.includes(NOT_DETECTED_SENIORITY);
+    const knownLevels = params.seniority.filter(
+      (level) => level !== NOT_DETECTED_SENIORITY
+    );
+
+    if (includeNull && knownLevels.length > 0) {
+      const combined = or(
+        inArray(documents.seniorityLevel, knownLevels),
+        isNull(documents.seniorityLevel)
+      );
+      if (combined) filters.push(combined);
+    } else if (includeNull) {
+      filters.push(isNull(documents.seniorityLevel));
+    } else if (knownLevels.length > 0) {
+      filters.push(inArray(documents.seniorityLevel, knownLevels));
+    }
+  }
+
+  if (params.minExperience !== undefined) {
+    filters.push(gte(documents.experienceYears, params.minExperience));
+  }
+  if (params.maxExperience !== undefined) {
+    filters.push(lte(documents.experienceYears, params.maxExperience));
+  }
+
+  if (params.skills.length > 0) {
+    filters.push(arrayOverlaps(documents.skills, params.skills));
+  }
+
+  if (params.status) {
+    filters.push(eq(documents.processingStatus, params.status));
+  }
+
+  if (params.uploadedFrom) {
+    filters.push(gte(documents.uploadedAt, params.uploadedFrom));
+  }
+  if (params.uploadedTo) {
+    filters.push(lte(documents.uploadedAt, params.uploadedTo));
+  }
+
+  return filters;
+}
+
+const DOCUMENT_SELECT_FIELDS = {
+  id: documents.id,
+  fileName: documents.fileName,
+  fileType: documents.fileType,
+  source: documents.source,
+  candidateName: documents.candidateName,
+  currentTitle: documents.currentTitle,
+  jobCategories: documents.jobCategories,
+  seniorityLevel: documents.seniorityLevel,
+  experienceYears: documents.experienceYears,
+  skills: documents.skills,
+  languages: documents.languages,
+  summary: documents.summary,
+  processingStatus: documents.processingStatus,
+  errorMessage: documents.errorMessage,
+  confidence: documents.confidence,
+  needsReview: documents.needsReview,
+  reviewReasons: documents.reviewReasons,
+  uploadedAt: documents.uploadedAt,
+};
+
+/**
+ * Executes Mode A (pure Drizzle SQL) when `q` is empty, or Mode B (single
+ * `embedText(q)` call + Drizzle SQL WHERE + pgvector `cosineDistance` ranking)
+ * when `q` is present — with zero LLM chat completion calls at search time.
+ */
+export async function executeDocumentSearch(
+  params: DocumentSearchParams,
+  deps?: { embed?: (text: string) => Promise<number[]> }
+): Promise<DocumentSearchResult> {
+  const mode = resolveSearchMode(params);
+  const filters = buildSqlFilters(params);
+  const offset = computePaginationOffset(params.page, params.limit);
+
+  let queryVector: number[] | null = null;
+  let searchWarning: string | undefined;
+
+  if (mode === 'semantic' && params.q) {
+    const embed = deps?.embed ?? embedText;
+    try {
+      queryVector = await embed(params.q);
+      filters.push(isNotNull(documents.summaryEmbedding));
+    } catch (err) {
+      console.error('[search] Embedding failed, falling back to SQL keyword match:', err);
+      searchWarning =
+        'Semantic search is temporarily unavailable; showing keyword matches instead.';
+      const pattern = `%${params.q}%`;
+      const keywordCond = or(
+        ilike(documents.candidateName, pattern),
+        ilike(documents.fileName, pattern),
+        ilike(documents.currentTitle, pattern),
+        ilike(documents.summary, pattern),
+        sql`array_to_string(${documents.skills}, ' ') ILIKE ${pattern}`
+      );
+      if (keywordCond) {
+        filters.push(keywordCond);
+      }
+    }
+  }
+
+  const whereClause = filters.length > 0 ? and(...filters) : undefined;
+
+  const orderBy = queryVector
+    ? [
+        asc(cosineDistance(documents.summaryEmbedding, queryVector)),
+        desc(documents.uploadedAt),
+      ]
+    : params.sort === 'oldest'
+      ? [asc(documents.uploadedAt)]
+      : params.sort === 'experience_desc'
+        ? [
+            sql`${documents.experienceYears} DESC NULLS LAST`,
+            desc(documents.uploadedAt),
+          ]
+        : [desc(documents.uploadedAt)];
+
+  const [items, countRows] = await Promise.all([
+    db
+      .select(DOCUMENT_SELECT_FIELDS)
+      .from(documents)
+      .where(whereClause)
+      .orderBy(...orderBy)
+      .limit(params.limit)
+      .offset(offset),
+    db.select({ total: count() }).from(documents).where(whereClause),
+  ]);
+
+  return {
+    items,
+    total: Number(countRows[0]?.total ?? 0),
+    page: params.page,
+    limit: params.limit,
+    mode,
+    ...(searchWarning ? { searchWarning } : {}),
+  };
+}
+
+export async function getDashboardStats(now = new Date()): Promise<DashboardStats> {
+  const startOfToday = resolveUploadedRangeStart('today', now);
+
+  const [totalRows, todayRows, reviewRows] = await Promise.all([
+    db.select({ total: count() }).from(documents),
+    db
+      .select({ total: count() })
+      .from(documents)
+      .where(gte(documents.uploadedAt, startOfToday)),
+    db
+      .select({ total: count() })
+      .from(documents)
+      .where(eq(documents.processingStatus, 'needs_review')),
+  ]);
+
+  return {
+    totalCount: Number(totalRows[0]?.total ?? 0),
+    newTodayCount: Number(todayRows[0]?.total ?? 0),
+    needsReviewCount: Number(reviewRows[0]?.total ?? 0),
+  };
+}
+
+export async function getFilterFacets(): Promise<FilterFacets> {
+  const [catResult, skillResult] = await Promise.all([
+    db.execute<{ value: string }>(sql`
+      SELECT val AS value
+      FROM (
+        SELECT unnest(${documents.jobCategories}) AS val
+        FROM ${documents}
+      ) AS expanded
+      WHERE val IS NOT NULL AND btrim(val) <> ''
+      GROUP BY val
+      ORDER BY COUNT(*) DESC, val ASC
+      LIMIT 30
+    `),
+    db.execute<{ value: string }>(sql`
+      SELECT val AS value
+      FROM (
+        SELECT unnest(${documents.skills}) AS val
+        FROM ${documents}
+      ) AS expanded
+      WHERE val IS NOT NULL AND btrim(val) <> ''
+      GROUP BY val
+      ORDER BY COUNT(*) DESC, val ASC
+      LIMIT 40
+    `),
+  ]);
+
+  return {
+    jobCategories: catResult.map((row) => row.value),
+    skills: skillResult.map((row) => row.value),
+  };
+}

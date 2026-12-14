@@ -15,9 +15,9 @@ description: "Atomic task list for 003-dashboard-hybrid-search"
 
 ## Phase 2: Foundational Search Engine & API
 
-- [ ] T002 Implement `src/lib/search.ts` with Zod-validated `parseDocumentSearchParams()`, `searchDocuments()` (Mode A pure Drizzle SQL vs Mode B `embedText()` + `isNotNull(summaryEmbedding)` + `asc(cosineDistance(...))`, total count, sort options), `getDashboardStats()` (`totalCount`, `newTodayCount`, `needsReviewCount`), and `getFilterFacets()` (distinct `job_categories` and top `skills` via Drizzle SQL)
-- [ ] T003 [P] Write unit tests in `tests/unit/search.test.ts` verifying param parsing, whitespace-only query stays in Mode A (0 `embedText` calls), Mode B calls `embedText` once (0 LLM calls), filter combinations, and pagination offset clamping
-- [ ] T004 Implement `src/app/api/documents/route.ts` (`GET /api/documents`) guarded by `requireHrUser()`, returning `{ items, total, page, limit, stats, facets, searchWarning? }` (with graceful fallback / inline warning if `embedText()` transiently fails)
+- [x] T002 Implement `src/lib/search.ts` with Zod-validated `parseDocumentSearchParams()`, `searchDocuments()` (Mode A pure Drizzle SQL vs Mode B `embedText()` + `isNotNull(summaryEmbedding)` + `asc(cosineDistance(...))`, total count, sort options), `getDashboardStats()` (`totalCount`, `newTodayCount`, `needsReviewCount`), and `getFilterFacets()` (distinct `job_categories` and top `skills` via Drizzle SQL)
+- [x] T003 [P] Write unit tests in `tests/unit/search.test.ts` verifying param parsing, whitespace-only query stays in Mode A (0 `embedText` calls), Mode B calls `embedText` once (0 LLM calls), filter combinations, and pagination offset clamping
+- [x] T004 Implement `src/app/api/documents/route.ts` (`GET /api/documents`) guarded by `requireHrUser()`, returning `{ items, total, page, limit, stats, facets, searchWarning? }` (with graceful fallback / inline warning if `embedText()` transiently fails)
 
 **Checkpoint**: Hybrid search API and Drizzle query layer are tested and ready for UI integration.
 
