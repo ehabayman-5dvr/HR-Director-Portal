@@ -9,16 +9,16 @@ description: "Atomic task list for 004-preview-and-tag-management"
 
 ## Phase 1: Setup & Dependencies
 
-- [ ] T001 Install `sanitize-html` and `@types/sanitize-html` for strict server-side sanitization of `mammoth` DOCX HTML previews
+- [x] T001 Install `sanitize-html` and `@types/sanitize-html` for strict server-side sanitization of `mammoth` DOCX HTML previews
 
 ---
 
 ## Phase 2: Foundational Preview & Document Mutation APIs
 
-- [ ] T002 Implement `src/lib/preview.ts` (`buildDocumentPreview`) returning: short-lived signed preview URL (`<= 300s`) for `.pdf`, `mammoth.convertToHtml()` + strict `sanitize-html` allowlist for `.docx`, or `word-extractor` text for `.doc`, alongside `storage.getSignedDownloadUrl()` for original file download across all formats
-- [ ] T003 [P] Write unit tests in `tests/unit/preview-and-mutations.test.ts` verifying DOCX HTML sanitization strips `<script>`, event handlers, and `javascript:` links, verifying `PATCH` payload validation + `edited_fields` deduplicated append + `needs_review` -> `completed` transition, and verifying idempotent storage deletion
-- [ ] T004 Implement `src/app/api/documents/[id]/preview/route.ts` (`GET`) guarded by `requireHrUser()` returning the format-specific preview payload + `downloadUrl`
-- [ ] T005 Implement `src/app/api/documents/[id]/route.ts` guarded by `requireHrUser()`:
+- [x] T002 Implement `src/lib/preview.ts` (`buildDocumentPreview`) returning: short-lived signed preview URL (`<= 300s`) for `.pdf`, `mammoth.convertToHtml()` + strict `sanitize-html` allowlist for `.docx`, or `word-extractor` text for `.doc`, alongside `storage.getSignedDownloadUrl()` for original file download across all formats
+- [x] T003 [P] Write unit tests in `tests/unit/preview-and-mutations.test.ts` verifying DOCX HTML sanitization strips `<script>`, event handlers, and `javascript:` links, verifying `PATCH` payload validation + `edited_fields` deduplicated append + `needs_review` -> `completed` transition, and verifying idempotent storage deletion
+- [x] T004 Implement `src/app/api/documents/[id]/preview/route.ts` (`GET`) guarded by `requireHrUser()` returning the format-specific preview payload + `downloadUrl`
+- [x] T005 Implement `src/app/api/documents/[id]/route.ts` guarded by `requireHrUser()`:
   - `GET`: fetch single document by UUID (`404` if missing)
   - `PATCH`: Zod-validate edits (`candidate_name`, `current_title`, `job_categories`, `seniority_level`, `experience_years`, `skills`, `languages`, `candidate_email`, `candidate_phone`, `location`, `summary`, `needs_review`), update Postgres via Drizzle, append modified keys into `edited_fields`, sync `processing_status = 'completed'` & clear `review_reasons` when `needs_review` is set to `false`, and schedule `after()` re-embedding via `embedText()` from updated SQL columns
   - `DELETE`: call `storage.deleteFile(doc.storageKey)` (idempotent if already missing) and permanently delete the row from `public.documents` via Drizzle

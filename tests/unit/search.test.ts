@@ -3,6 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   computePaginationOffset,
+  containsArabicScript,
+  getMaxSemanticDistance,
+  MAX_CROSS_LINGUAL_COSINE_DISTANCE,
+  MAX_SEMANTIC_COSINE_DISTANCE,
   parseDocumentSearchParams,
   resolveSearchMode,
   resolveUploadedRangeStart,
@@ -79,5 +83,49 @@ describe('search: parseDocumentSearchParams & mode selection', () => {
     );
     expect(searchSrc).not.toMatch(/from\s+['"]openai['"]/);
     expect(searchSrc).not.toMatch(/chat\.completions/);
+  });
+
+  it('detects Arabic script in English, Arabic, and mixed queries', () => {
+    expect(containsArabicScript('Unity VR developer')).toBe(false);
+    expect(containsArabicScript('مطور واقع افتراضي')).toBe(true);
+    expect(containsArabicScript('Unity مطور')).toBe(true);
+  });
+
+  it('selects default and env-overridden semantic cosine distance thresholds', () => {
+    const prevEn = process.env.SEMANTIC_SEARCH_MAX_DISTANCE;
+    const prevAr = process.env.SEMANTIC_SEARCH_MAX_DISTANCE_ARABIC;
+
+    try {
+      delete process.env.SEMANTIC_SEARCH_MAX_DISTANCE;
+      delete process.env.SEMANTIC_SEARCH_MAX_DISTANCE_ARABIC;
+
+      expect(getMaxSemanticDistance('Unity AR developer')).toBe(MAX_SEMANTIC_COSINE_DISTANCE);
+      expect(getMaxSemanticDistance('مطور واقع معزز')).toBe(MAX_CROSS_LINGUAL_COSINE_DISTANCE);
+      expect(getMaxSemanticDistance('Unity مطور')).toBe(MAX_CROSS_LINGUAL_COSINE_DISTANCE);
+      expect(getMaxSemanticDistance()).toBe(MAX_SEMANTIC_COSINE_DISTANCE);
+
+      process.env.SEMANTIC_SEARCH_MAX_DISTANCE = '0.68';
+      process.env.SEMANTIC_SEARCH_MAX_DISTANCE_ARABIC = '0.84';
+
+      expect(getMaxSemanticDistance('Unity AR developer')).toBe(0.68);
+      expect(getMaxSemanticDistance('مطور واقع معزز')).toBe(0.84);
+
+      process.env.SEMANTIC_SEARCH_MAX_DISTANCE = 'invalid';
+      process.env.SEMANTIC_SEARCH_MAX_DISTANCE_ARABIC = '3.5';
+
+      expect(getMaxSemanticDistance('Unity AR developer')).toBe(MAX_SEMANTIC_COSINE_DISTANCE);
+      expect(getMaxSemanticDistance('مطور واقع معزز')).toBe(MAX_CROSS_LINGUAL_COSINE_DISTANCE);
+    } finally {
+      if (prevEn === undefined) {
+        delete process.env.SEMANTIC_SEARCH_MAX_DISTANCE;
+      } else {
+        process.env.SEMANTIC_SEARCH_MAX_DISTANCE = prevEn;
+      }
+      if (prevAr === undefined) {
+        delete process.env.SEMANTIC_SEARCH_MAX_DISTANCE_ARABIC;
+      } else {
+        process.env.SEMANTIC_SEARCH_MAX_DISTANCE_ARABIC = prevAr;
+      }
+    }
   });
 });

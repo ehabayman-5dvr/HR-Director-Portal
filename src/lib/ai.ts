@@ -263,6 +263,7 @@ export function buildCompositeEmbeddingText(fields: {
 const SYSTEM_EXTRACTION_PROMPT = [
   'Extract structured candidate metadata from the attached CV. Support English, Arabic, and mixed-language CVs.',
   'Never invent or guess missing information: if a field is not clearly stated, return null (or [] for arrays). Never output placeholder strings like "N/A", "none", or "not specified".',
+  "Write summary as a concise 2–3 sentence English profile capturing the candidate's core role, domain focus, and concrete deliverables or platforms strictly evidenced by the CV's experience and listed tools (e.g., naming the canonical domain of explicitly listed tools such as AR/XR experiences or social AR effects when those tools appear in the CV, without ever inventing employers, projects, metrics, or skills not supported by the CV).",
   'Set is_student_or_intern to true ONLY if the candidate is clearly a current student, undergraduate, fresh student without full-time work history, or explicitly seeking/holding an internship.',
   'For explicit students, undergraduates, or interns with no prior full-time employment history, set experience_years to 0.',
   'Grade confidence strictly from 0.0 to 1.0:',
@@ -357,7 +358,7 @@ const openAIProvider: AIProvider = {
     }
 
     const client = getOpenAIClient();
-    const model = process.env.OPENAI_EMBEDDING_MODEL?.trim() || 'text-embedding-3-small';
+    const model = process.env.OPENAI_EMBEDDING_MODEL?.trim() || 'text-embedding-3-large';
 
     const response = await client.embeddings.create({
       model,

@@ -271,14 +271,23 @@ const DOCUMENT_SELECT_FIELDS = {
 };
 
 export const MAX_SEMANTIC_COSINE_DISTANCE = 0.72;
+export const MAX_CROSS_LINGUAL_COSINE_DISTANCE = 0.80;
 
-function getMaxSemanticDistance(): number {
-  const raw = process.env.SEMANTIC_SEARCH_MAX_DISTANCE?.trim();
-  if (!raw) return MAX_SEMANTIC_COSINE_DISTANCE;
+const ARABIC_SCRIPT_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+
+export function containsArabicScript(text: string): boolean {
+  return ARABIC_SCRIPT_REGEX.test(text);
+}
+
+export function getMaxSemanticDistance(query?: string): number {
+  const isArabic = Boolean(query && containsArabicScript(query));
+  const raw = isArabic
+    ? process.env.SEMANTIC_SEARCH_MAX_DISTANCE_ARABIC?.trim()
+    : process.env.SEMANTIC_SEARCH_MAX_DISTANCE?.trim();
+  const fallback = isArabic ? MAX_CROSS_LINGUAL_COSINE_DISTANCE : MAX_SEMANTIC_COSINE_DISTANCE;
+  if (!raw) return fallback;
   const parsed = Number.parseFloat(raw);
-  return Number.isFinite(parsed) && parsed > 0 && parsed <= 2
-    ? parsed
-    : MAX_SEMANTIC_COSINE_DISTANCE;
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= 2 ? parsed : fallback;
 }
 
 /**
@@ -311,7 +320,7 @@ export async function executeDocumentSearch(
 
     try {
       queryVector = await embed(params.q);
-      const maxDistance = getMaxSemanticDistance();
+      const maxDistance = getMaxSemanticDistance(params.q);
       const relevanceCond = or(
         and(
           isNotNull(documents.summaryEmbedding),
