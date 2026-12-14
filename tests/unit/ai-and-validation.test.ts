@@ -127,18 +127,41 @@ describe('ai: normalization & deterministic review_reasons gate', () => {
     expect(res.review_reasons).toEqual([]);
   });
 
-  it('requires at least one contact method (email or phone) and flags low confidence', () => {
+  it('normalizes :null punctuation artifacts to null and reports concrete missing_contact & missing_location reasons', () => {
+    const res = normalizeAndEvaluateExtraction(
+      makeRawExtraction({
+        candidate_email: ':null,',
+        candidate_phone: ':null',
+        location: ':null',
+        confidence: 0.4,
+        needs_review: true,
+      })
+    );
+
+    expect(res.candidate_email).toBeNull();
+    expect(res.candidate_phone).toBeNull();
+    expect(res.location).toBeNull();
+    expect(res.needs_review).toBe(true);
+    expect(res.review_reasons).toEqual(['missing_contact', 'missing_location']);
+  });
+
+  it('requires at least one valid contact method and falls back to low_confidence only when all fields exist', () => {
     const noContact = normalizeAndEvaluateExtraction(
       makeRawExtraction({
-        candidate_email: null,
+        candidate_email: 'not an email',
         candidate_phone: '   ',
         confidence: 0.65,
       })
     );
+    expect(noContact.candidate_email).toBeNull();
     expect(noContact.needs_review).toBe(true);
-    expect(noContact.review_reasons).toEqual(
-      expect.arrayContaining(['missing_contact', 'low_confidence'])
+    expect(noContact.review_reasons).toEqual(['missing_contact']);
+
+    const lowConfOnly = normalizeAndEvaluateExtraction(
+      makeRawExtraction({ confidence: 0.65 })
     );
+    expect(lowConfOnly.needs_review).toBe(true);
+    expect(lowConfOnly.review_reasons).toEqual(['low_confidence']);
 
     const emailOnly = normalizeAndEvaluateExtraction(
       makeRawExtraction({ candidate_phone: null })

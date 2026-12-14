@@ -45,12 +45,12 @@ description: "Atomic task list for 002-upload-and-ai-pipeline"
 
 **Independent Test**: Authenticated HR user uploads 3 files (1 PDF, 1 DOCX, 1 oversized file), sees per-file validation + upload progress + AI status, and retries a failed document via `POST /api/documents/[id]/retry`.
 
-- [ ] T012 [US2] Implement `src/app/api/documents/upload/route.ts` guarded by `requireHrUser()` (exempt from public rate limit), accepting single or multiple files, validating each independently, uploading via `storage.uploadFile()`, inserting Drizzle rows (`source = 'hr_dashboard'`, `uploadedByEmail = hrUser.email`), and scheduling `after()` processing per file
-- [ ] T013 [US3] Implement `src/app/api/documents/[id]/retry/route.ts` guarded by `requireHrUser()`, resetting `processing_status = 'processing'` and `error_message = null`, and scheduling `after(() => processDocument(id))` (preserving `edited_fields`)
-- [ ] T014 [US2] Build `src/components/upload/hr-upload-modal.tsx` (Radix Dialog with focus trap, multi-file dropzone, client-side per-file validation, distinct Upload Progress % vs AI Processing Status badges, and callback to refresh Dashboard list)
+- [x] T012 [US2] Implement `src/app/api/documents/upload/route.ts` guarded by `requireHrUser()` (exempt from public rate limit), accepting single or multiple files, validating each independently, uploading via `storage.uploadFile()`, inserting Drizzle rows (`source = 'hr_dashboard'`, `uploadedByEmail = hrUser.email`), and scheduling `after()` processing per file
+- [x] T013 [US3] Implement `src/app/api/documents/[id]/retry/route.ts` guarded by `requireHrUser()`, resetting `processing_status = 'processing'` and `error_message = null`, and scheduling `after(() => processDocument(id))` (preserving `edited_fields`)
+- [x] T014 [US2] Build `src/components/upload/hr-upload-modal.tsx` (Radix Dialog with focus trap, multi-file dropzone, client-side per-file validation, distinct Upload Progress % vs AI Processing Status badges, and callback to refresh Dashboard list)
 
 ---
 
 ## Phase 5: Verification Gate
 
-- [ ] T015 Run `npx tsc --noEmit`, `npm run lint`, `npx vitest run`, and `npm run build` — verify all tests pass and confirm `openai` SDK is imported ONLY inside `src/lib/ai.ts`
+- [x] T015 Run `npx tsc --noEmit`, `npm run lint`, `npx vitest run`, and `npm run build` — verify all tests pass and confirm `openai` SDK is imported ONLY inside `src/lib/ai.ts`

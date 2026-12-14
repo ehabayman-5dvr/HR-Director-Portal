@@ -61,6 +61,9 @@ const PLACEHOLDER_VALUES = new Set([
   'not available',
   'unknown',
   'unspecified',
+  'missing',
+  'not listed',
+  'not found',
   '-',
   '--',
   '—',
@@ -71,10 +74,30 @@ export function normalizeNullableString(value: string | null | undefined): strin
     return null;
   }
   const trimmed = value.trim();
-  if (!trimmed || PLACEHOLDER_VALUES.has(trimmed.toLowerCase())) {
+  const stripped = trimmed
+    .replace(/^[\s:;,.\-—'"`]+|[\s:;,.\-—'"`]+$/g, '')
+    .toLowerCase();
+  if (!trimmed || !stripped || PLACEHOLDER_VALUES.has(stripped)) {
     return null;
   }
   return trimmed;
+}
+
+export function normalizeEmailField(value: string | null | undefined): string | null {
+  const clean = normalizeNullableString(value);
+  if (!clean) {
+    return null;
+  }
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) ? clean : null;
+}
+
+export function normalizePhoneField(value: string | null | undefined): string | null {
+  const clean = normalizeNullableString(value);
+  if (!clean) {
+    return null;
+  }
+  const digitCount = clean.match(/\d/g)?.length ?? 0;
+  return digitCount >= 6 ? clean : null;
 }
 
 export function normalizeStringArray(values: readonly string[] | null | undefined): string[] {
@@ -124,14 +147,21 @@ export function evaluateReviewGate(input: ReviewGateInput): {
   const hasContact = Boolean(input.candidate_email || input.candidate_phone);
 
   const reasons: ReviewReason[] = [];
-  if (input.needs_review) reasons.push('model_flagged');
-  if (input.confidence < 0.7) reasons.push('low_confidence');
   if (!input.candidate_name) reasons.push('missing_name');
   if (!input.current_title && !isStudentOrIntern) reasons.push('missing_current_title');
   if (!hasContact) reasons.push('missing_contact');
   if (!input.location) reasons.push('missing_location');
   if (input.experience_years === null) reasons.push('missing_experience');
   if (input.job_categories.length === 0) reasons.push('missing_category');
+
+  // Only fall back to generic confidence/model flags when no concrete missing-field reason explains the review
+  if (reasons.length === 0) {
+    if (input.confidence < 0.7) {
+      reasons.push('low_confidence');
+    } else if (input.needs_review) {
+      reasons.push('model_flagged');
+    }
+  }
 
   return {
     needs_review: reasons.length > 0,
@@ -142,8 +172,8 @@ export function evaluateReviewGate(input: ReviewGateInput): {
 export function normalizeAndEvaluateExtraction(raw: RawCvExtraction): CvExtractionResult {
   const candidate_name = normalizeNullableString(raw.candidate_name);
   const current_title = normalizeNullableString(raw.current_title);
-  const candidate_email = normalizeNullableString(raw.candidate_email);
-  const candidate_phone = normalizeNullableString(raw.candidate_phone);
+  const candidate_email = normalizeEmailField(raw.candidate_email);
+  const candidate_phone = normalizePhoneField(raw.candidate_phone);
   const education = normalizeNullableString(raw.education);
   const location = normalizeNullableString(raw.location);
   const summary = normalizeNullableString(raw.summary) ?? '';

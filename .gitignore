@@ -27,3 +27,6 @@ next-env.d.ts
 
 # Agent credentials
 .gemini/
+
+# Local manual test CV fixtures
+/test-fixtures/
