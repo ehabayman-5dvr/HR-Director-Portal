@@ -54,4 +54,4 @@ description: "Atomic task list for 004-preview-and-tag-management"
 
 ## Phase 5: End-to-End Verification Gate
 
-- [ ] T013 Run `npx tsc --noEmit`, `npm run lint`, `npx vitest run`, and `npm run build` — verify zero TypeScript/lint/test/build errors and verify full constitutional compliance across all 4 feature slices
+- [x] T013 Run `npx tsc --noEmit`, `npm run lint`, `npx vitest run`, and `npm run build` — verify zero TypeScript/lint/test/build errors and verify full constitutional compliance across all 4 feature slices

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft
+**Status**: Completed
 
 **Input**: Master `SPEC.md`, `.specify/memory/constitution.md`, user Public Careers rules, and `Resources/Frontend-Code-References/1 · Careers — upload CV-html/Main.dc.html` + `5 · Upload & delete states-html/States.dc.html`.
 
