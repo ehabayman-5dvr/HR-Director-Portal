@@ -1,5 +1,10 @@
+import { cookies } from 'next/headers';
 import { DashboardClient } from '@/components/dashboard/dashboard-client';
 import type { DashboardQueryState } from '@/components/dashboard/filter-toolbar';
+import {
+  DASHBOARD_VIEW_COOKIE,
+  parseDashboardViewMode,
+} from '@/lib/dashboard-view';
 import {
   executeDocumentSearch,
   getDashboardStats,
@@ -14,8 +19,11 @@ interface DashboardPageProps {
 }
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
-  const rawParams = await searchParams;
+  const [rawParams, cookieStore] = await Promise.all([searchParams, cookies()]);
   const parsed = parseDocumentSearchParams(rawParams);
+  const initialViewMode = parseDashboardViewMode(
+    cookieStore.get(DASHBOARD_VIEW_COOKIE)?.value
+  );
 
   const [searchResult, stats, facets] = await Promise.all([
     executeDocumentSearch(parsed),
@@ -44,6 +52,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       initialStats={stats}
       initialFacets={facets}
       initialState={initialState}
+      initialViewMode={initialViewMode}
       initialWarning={searchResult.searchWarning}
     />
   );

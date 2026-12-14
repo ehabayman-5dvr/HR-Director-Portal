@@ -3,10 +3,11 @@
 import * as React from 'react';
 import { LayoutGrid, Table2, X } from 'lucide-react';
 import type { DashboardQueryState } from '@/components/dashboard/filter-toolbar';
+import type { DashboardViewMode } from '@/lib/dashboard-view';
 import type { DocumentSort } from '@/lib/search';
 import { cn } from '@/lib/utils';
 
-export type DashboardViewMode = 'list' | 'card';
+export type { DashboardViewMode };
 
 interface ActiveFilterChipsProps {
   state: DashboardQueryState;

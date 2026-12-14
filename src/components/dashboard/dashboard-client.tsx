@@ -7,10 +7,7 @@ import {
   type DeleteCvTarget,
 } from '@/components/cv/delete-confirm-modal';
 import { EditTagsDrawer } from '@/components/cv/edit-tags-drawer';
-import {
-  ActiveFilterChips,
-  type DashboardViewMode,
-} from '@/components/dashboard/active-filter-chips';
+import { ActiveFilterChips } from '@/components/dashboard/active-filter-chips';
 import {
   CardViewSkeleton,
   ListViewSkeleton,
@@ -24,6 +21,12 @@ import {
 import { PaginationBar } from '@/components/dashboard/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { HrUploadModal } from '@/components/upload/hr-upload-modal';
+import {
+  buildDashboardViewCookieString,
+  DASHBOARD_VIEW_COOKIE,
+  readDashboardViewCookieFromString,
+  type DashboardViewMode,
+} from '@/lib/dashboard-view';
 import type { CvDetailDocument } from '@/lib/document-types';
 import type { DocumentPreviewPayload } from '@/lib/preview';
 import type {
@@ -32,7 +35,6 @@ import type {
   FilterFacets,
 } from '@/lib/search-types';
 
-const VIEW_STORAGE_KEY = 'hr-director-dashboard-view';
 const ANTI_FLASH_THRESHOLD_MS = 150;
 const POLL_INTERVAL_MS = 3000;
 
@@ -65,6 +67,7 @@ interface DashboardClientProps {
   initialStats: DashboardStats;
   initialFacets: FilterFacets;
   initialState: DashboardQueryState;
+  initialViewMode?: DashboardViewMode;
   initialWarning?: string;
 }
 
@@ -94,6 +97,7 @@ export function DashboardClient({
   initialStats,
   initialFacets,
   initialState,
+  initialViewMode = 'list',
   initialWarning,
 }: DashboardClientProps) {
   const [queryState, setQueryState] = React.useState<DashboardQueryState>(initialState);
@@ -106,7 +110,7 @@ export function DashboardClient({
   );
   const [fetchError, setFetchError] = React.useState<string | null>(null);
 
-  const [viewMode, setViewMode] = React.useState<DashboardViewMode>('list');
+  const [viewMode, setViewMode] = React.useState<DashboardViewMode>(initialViewMode);
   const [isDimmed, setIsDimmed] = React.useState(false);
   const [showSkeleton, setShowSkeleton] = React.useState(false);
   const [uploadModalOpen, setUploadModalOpen] = React.useState(false);
@@ -120,20 +124,32 @@ export function DashboardClient({
   queryStateRef.current = queryState;
 
   React.useEffect(() => {
+    const cookieMode = readDashboardViewCookieFromString(window.document.cookie);
+    if (cookieMode) {
+      if (cookieMode !== viewMode) {
+        setViewMode(cookieMode);
+      }
+      return;
+    }
+
     try {
-      const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
+      const saved = window.localStorage.getItem(DASHBOARD_VIEW_COOKIE);
       if (saved === 'list' || saved === 'card') {
         setViewMode(saved);
+        window.document.cookie = buildDashboardViewCookieString(saved);
       }
     } catch {
       // Ignore storage read errors
     }
+    // Run once on mount to migrate any legacy localStorage-only preference
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleViewModeChange = React.useCallback((mode: DashboardViewMode) => {
     setViewMode(mode);
     try {
-      window.localStorage.setItem(VIEW_STORAGE_KEY, mode);
+      window.document.cookie = buildDashboardViewCookieString(mode);
+      window.localStorage.setItem(DASHBOARD_VIEW_COOKIE, mode);
     } catch {
       // Ignore storage write errors
     }

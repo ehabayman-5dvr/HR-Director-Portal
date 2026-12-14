@@ -1,4 +1,15 @@
+'use client';
+
+import * as React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  DASHBOARD_VIEW_COOKIE,
+  readDashboardViewCookieFromString,
+  type DashboardViewMode,
+} from '@/lib/dashboard-view';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
 
 export const LIST_GRID_COLUMNS =
   'grid-cols-[minmax(0,2.3fr)_minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,0.95fr)_132px]';
@@ -108,7 +119,30 @@ export function CardViewSkeleton({ cards = 6 }: { cards?: number }) {
   );
 }
 
-export function DashboardPageSkeleton() {
+export function DashboardPageSkeleton({
+  viewMode = 'list',
+}: {
+  viewMode?: DashboardViewMode;
+}) {
+  const [resolvedView, setResolvedView] =
+    React.useState<DashboardViewMode>(viewMode);
+
+  useIsomorphicLayoutEffect(() => {
+    const fromCookie = readDashboardViewCookieFromString(window.document.cookie);
+    if (fromCookie) {
+      setResolvedView(fromCookie);
+      return;
+    }
+    try {
+      const legacy = window.localStorage.getItem(DASHBOARD_VIEW_COOKIE);
+      if (legacy === 'card' || legacy === 'list') {
+        setResolvedView(legacy);
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }, [viewMode]);
+
   return (
     <main
       role="status"
@@ -141,7 +175,11 @@ export function DashboardPageSkeleton() {
         </div>
       </div>
 
-      <ListViewSkeleton rows={10} />
+      {resolvedView === 'card' ? (
+        <CardViewSkeleton cards={6} />
+      ) : (
+        <ListViewSkeleton rows={10} />
+      )}
     </main>
   );
 }
