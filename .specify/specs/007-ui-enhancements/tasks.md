@@ -23,6 +23,6 @@ description: "Atomic task list for 007-ui-enhancements"
 
 ## Phase 3: Verification Gate
 
-- [ ] T005 Run `npx tsc --noEmit`, `npm run lint`, `npx vitest run`, and `npm run build`, and visually verify the unified footer pill, consistent header alignment, and subtle rose spotlight across `/`, `/login`, `/dashboard`, and `/cv/[id]` in both Dark and Light modes
+- [x] T005 Run `npx tsc --noEmit`, `npm run lint`, `npx vitest run`, and `npm run build`, and visually verify the unified footer pill, consistent header alignment, and subtle rose spotlight across `/`, `/login`, `/dashboard`, and `/cv/[id]` in both Dark and Light modes
 
 **Checkpoint**: Unified 5D VR footer and ambient rose spotlight are verified across all routes and themes.
