@@ -23,6 +23,6 @@ description: "Atomic task list for 006-dashboard-view-persistence"
 ## Phase 3: Unit Tests & Verification Gate
 
 - [x] T004 [P] Write unit tests in `tests/unit/dashboard-view.test.ts` verifying `parseDashboardViewMode`, `readDashboardViewCookieFromString`, and `buildDashboardViewCookieString`
-- [ ] T005 Run `npx vitest run`, `npx tsc --noEmit`, `npm run lint`, and `npm run build` — verify zero errors and confirm Card View reload/navigation renders the Card skeleton cleanly without List flash
+- [x] T005 Run `npx vitest run`, `npx tsc --noEmit`, `npm run lint`, and `npm run build` — verify zero errors and confirm Card View reload/navigation renders the Card skeleton cleanly without List flash
 
 **Checkpoint**: Dashboard view preference persists across SSR, `loading.tsx`, and client navigation with zero CLS.

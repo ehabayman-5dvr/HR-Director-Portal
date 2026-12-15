@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Completed
 
 **Input**: Master `SPEC.md`, `.specify/memory/constitution.md`, `.specify/specs/003-dashboard-hybrid-search/spec.md`, and UX feedback showing `/dashboard` loading skeletons always defaulting to List View even when Card View was saved.
 
