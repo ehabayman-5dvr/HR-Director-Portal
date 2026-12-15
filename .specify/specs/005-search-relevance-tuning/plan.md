@@ -51,7 +51,7 @@ tests/
    - Trims whitespace and returns the original `rawQuery.trim()` if normalization would yield an empty string.
 
 2. **Relative-Gap Cutoff (`computeEffectiveMaxDistance` & `bestDistance`):**
-   - `DEFAULT_SEMANTIC_RELATIVE_MARGIN = 0.12`.
+   - `MAX_SEMANTIC_COSINE_DISTANCE = 0.64` (calibrated for `text-embedding-3-large` career-only embeddings) and `DEFAULT_SEMANTIC_RELATIVE_MARGIN = 0.12`.
    - `getSemanticRelativeMargin()` reads `process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN`, parses float in `[0, 1]`, and returns `0.12` on missing/invalid input (`0` disables relative tightening).
    - Inside `executeDocumentSearch()`, after obtaining `queryVector` and `maxDistance = getMaxSemanticDistance(normalizedQuery || params.q)`:
      - Keep `baseFilters = [...filters]` (all structured SQL predicates before semantic relevance is pushed).

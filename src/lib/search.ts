@@ -270,7 +270,7 @@ const DOCUMENT_SELECT_FIELDS = {
   uploadedAt: documents.uploadedAt,
 };
 
-export const MAX_SEMANTIC_COSINE_DISTANCE = 0.72;
+export const MAX_SEMANTIC_COSINE_DISTANCE = 0.64;
 export const MAX_CROSS_LINGUAL_COSINE_DISTANCE = 0.80;
 export const DEFAULT_SEMANTIC_RELATIVE_MARGIN = 0.12;
 
