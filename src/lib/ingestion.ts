@@ -185,7 +185,6 @@ export async function processDocument(documentId: string): Promise<void> {
     const merged = mergeExtractionWithEditedFields(doc, extracted);
 
     const compositeText = buildCompositeEmbeddingText({
-      candidateName: merged.candidateName,
       currentTitle: merged.currentTitle,
       jobCategories: merged.jobCategories,
       seniorityLevel: merged.seniorityLevel,

@@ -236,9 +236,7 @@ export function buildCompositeEmbeddingText(fields: {
 }): string {
   const parts: string[] = [];
 
-  const name = normalizeNullableString(fields.candidateName);
-  if (name) parts.push(`Candidate: ${name}`);
-
+  // Exclude candidateName from embeddings so identity stays SQL-exact and semantic vectors remain strictly career-focused.
   const title = normalizeNullableString(fields.currentTitle);
   if (title) parts.push(`Title: ${title}`);
 

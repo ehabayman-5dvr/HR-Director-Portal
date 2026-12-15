@@ -183,7 +183,7 @@ describe('ai: normalization & deterministic review_reasons gate', () => {
     expect(emailOnly.needs_review).toBe(false);
   });
 
-  it('builds a clean composite embedding string', () => {
+  it('builds a clean career-only composite embedding string without candidate names', () => {
     const text = buildCompositeEmbeddingText({
       candidateName: 'Sara Ahmed',
       currentTitle: 'Senior Product Designer',
@@ -193,7 +193,8 @@ describe('ai: normalization & deterministic review_reasons gate', () => {
       languages: ['Arabic', 'English'],
       summary: '9 years leading product design.',
     });
-    expect(text).toContain('Candidate: Sara Ahmed');
+    expect(text).not.toContain('Sara Ahmed');
+    expect(text).toContain('Title: Senior Product Designer');
     expect(text).toContain('Skills: Figma');
     expect(text).not.toContain('N/A');
   });

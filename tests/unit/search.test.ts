@@ -2,11 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  computeEffectiveMaxDistance,
   computePaginationOffset,
   containsArabicScript,
+  DEFAULT_SEMANTIC_RELATIVE_MARGIN,
+  extractPhoneDigits,
+  getIdentitySearchEligibility,
   getMaxSemanticDistance,
+  getSemanticRelativeMargin,
   MAX_CROSS_LINGUAL_COSINE_DISTANCE,
   MAX_SEMANTIC_COSINE_DISTANCE,
+  normalizeSemanticQueryForEmbedding,
   parseDocumentSearchParams,
   resolveSearchMode,
   resolveUploadedRangeStart,
@@ -127,5 +133,97 @@ describe('search: parseDocumentSearchParams & mode selection', () => {
         process.env.SEMANTIC_SEARCH_MAX_DISTANCE_ARABIC = prevAr;
       }
     }
+  });
+
+  it('strips English and Arabic conversational filler while preserving domain phrases and all-filler fallback', () => {
+    expect(normalizeSemanticQueryForEmbedding('a person making games')).toBe('making games');
+    expect(normalizeSemanticQueryForEmbedding('someone who builds payment APIs')).toBe(
+      'builds payment APIs'
+    );
+    expect(normalizeSemanticQueryForEmbedding('looking for a senior React developer')).toBe(
+      'senior React developer'
+    );
+    expect(normalizeSemanticQueryForEmbedding('game developer')).toBe('game developer');
+    expect(normalizeSemanticQueryForEmbedding('iOS developer')).toBe('iOS developer');
+    expect(normalizeSemanticQueryForEmbedding('شخص يصمم ألعاب')).toBe('يصمم ألعاب');
+    expect(normalizeSemanticQueryForEmbedding('أبحث عن مطور تطبيقات')).toBe('مطور تطبيقات');
+    expect(normalizeSemanticQueryForEmbedding('  a person  ')).toBe('a person');
+  });
+
+  it('parses SEMANTIC_SEARCH_RELATIVE_MARGIN and computes effective relative cutoff cleanly', () => {
+    const prevMargin = process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN;
+    try {
+      delete process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN;
+      expect(getSemanticRelativeMargin()).toBe(DEFAULT_SEMANTIC_RELATIVE_MARGIN);
+
+      process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN = '0';
+      expect(getSemanticRelativeMargin()).toBe(0);
+
+      process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN = '0.15';
+      expect(getSemanticRelativeMargin()).toBe(0.15);
+
+      process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN = '-0.2';
+      expect(getSemanticRelativeMargin()).toBe(DEFAULT_SEMANTIC_RELATIVE_MARGIN);
+
+      process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN = 'invalid';
+      expect(getSemanticRelativeMargin()).toBe(DEFAULT_SEMANTIC_RELATIVE_MARGIN);
+    } finally {
+      if (prevMargin === undefined) {
+        delete process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN;
+      } else {
+        process.env.SEMANTIC_SEARCH_RELATIVE_MARGIN = prevMargin;
+      }
+    }
+
+    expect(computeEffectiveMaxDistance(0.72, null, 0.12)).toBe(0.72);
+    expect(computeEffectiveMaxDistance(0.72, 0.5, 0)).toBe(0.72);
+    expect(computeEffectiveMaxDistance(0.72, 0.5, 0.12)).toBeCloseTo(0.62, 6);
+    expect(computeEffectiveMaxDistance(0.72, 0.65, 0.12)).toBe(0.72);
+  });
+
+  it('gates identity fast-path eligibility strictly across name, email, phone, and short skill terms', () => {
+    // Short skill terms must never trigger name/phone SQL fast paths
+    expect(getIdentitySearchEligibility('ar')).toEqual({
+      matchName: false,
+      matchEmail: false,
+      phoneDigits: null,
+    });
+    expect(getIdentitySearchEligibility('3d')).toEqual({
+      matchName: false,
+      matchEmail: false,
+      phoneDigits: null,
+    });
+    expect(getIdentitySearchEligibility('2026')).toEqual({
+      matchName: true,
+      matchEmail: true,
+      phoneDigits: null,
+    });
+
+    // Candidate names
+    expect(getIdentitySearchEligibility('ehab ayman')).toEqual({
+      matchName: true,
+      matchEmail: true,
+      phoneDigits: null,
+    });
+
+    // Emails
+    expect(getIdentitySearchEligibility('sara.ahmed@gmail.com')).toEqual({
+      matchName: false,
+      matchEmail: true,
+      phoneDigits: null,
+    });
+
+    // Phone numbers (spaces/dashes/+ normalized)
+    expect(extractPhoneDigits('+20 11 2940-1122')).toBe('201129401122');
+    expect(getIdentitySearchEligibility('+20 11 2940 1122')).toEqual({
+      matchName: false,
+      matchEmail: false,
+      phoneDigits: '201129401122',
+    });
+    expect(getIdentitySearchEligibility('01129401122')).toEqual({
+      matchName: false,
+      matchEmail: false,
+      phoneDigits: '01129401122',
+    });
   });
 });

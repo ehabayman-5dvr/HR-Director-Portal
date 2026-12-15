@@ -33,7 +33,9 @@ Improve semantic search precision for conversational HR queries (e.g., `"a perso
 src/
 └── lib/
     └── search.ts                      # Add normalizeSemanticQueryForEmbedding, DEFAULT_SEMANTIC_RELATIVE_MARGIN,
-                                       # getSemanticRelativeMargin, computeEffectiveMaxDistance, and wire bestDistance cutoff
+                                       # getSemanticRelativeMargin, computeEffectiveMaxDistance, identity fast path
+                                       # (extractPhoneDigits / getIdentitySearchEligibility / buildIdentityMatchCondition),
+                                       # and wire bestDistance cutoff
 tests/
 └── unit/
     └── search.test.ts                 # Unit tests for conversational filler stripping + relative-margin distance math
@@ -56,6 +58,16 @@ tests/
      - When `relativeMargin > 0`, run a lightweight Drizzle aggregate over `baseFilters` + `isNotNull(documents.summaryEmbedding)` + `lte(cosineDistance(...), maxDistance)` selecting `sql<number | string | null>\`min(${cosineDistance(documents.summaryEmbedding, queryVector)})\``.
      - Parse numeric `bestDistance` (if finite) and compute `effectiveMaxDistance = computeEffectiveMaxDistance(maxDistance, bestDistance, relativeMargin)`.
      - Push `or(and(isNotNull(documents.summaryEmbedding), lte(cosineDistance(...), effectiveMaxDistance)), keywordCond)` into `filters` so both `count()` and paginated `select()` stay 100% synchronized.
+
+3. **SQL-First Unique Identity Fast Path (`candidateName`, `candidateEmail`, `candidatePhone`):**
+   - `getIdentitySearchEligibility(rawQuery)` enforces conservative thresholds so short skill terms (`"ar"`, `"ui"`, `"3d"`, `"2026"`) never misfire:
+     - `matchName`: trimmed length `>= 3`, not containing `@`, and not a pure phone-digit query (word-prefix `ILIKE '${escaped}%'` or `ILIKE '% ${escaped}%'` on `candidate_name`).
+     - `matchEmail`: trimmed length `>= 3` and not a phone-digit query (`%${escaped}%` when `@` is present, else `${escaped}%`).
+     - `phoneDigits`: pure phone characters with `>= 5` digits matched via `regexp_replace(coalesce(candidate_phone, ''), '[^0-9]', '', 'g') LIKE '%${digits}%'`.
+   - Inside `executeDocumentSearch()`, if `identityHit` finds at least 1 row under active structured filters, push `identityCond`, set `mode = 'sql'`, and skip `embedText()`.
+
+4. **Career-Only `summary_embedding` (`src/lib/ai.ts`, `src/lib/ingestion.ts`, `src/lib/document-mutations.ts`):**
+   - Exclude `candidateName` from `buildCompositeEmbeddingText()` and `EMBEDDING_FIELDS` so vector similarity reflects skills, titles, categories, languages, and summaries only—preventing non-existent name queries (e.g. `"omar karim"`) from matching unrelated candidates via regional name clustering.
 
 ## Complexity Tracking
 

@@ -50,6 +50,14 @@ All query cleaning and threshold adjustments run deterministically in TypeScript
 
 **Independent Test**: Confirm `src/lib/search.ts` imports zero LLM completion APIs and `getSemanticRelativeMargin()` respects `SEMANTIC_SEARCH_RELATIVE_MARGIN` (including `'0'` to disable relative-gap filtering).
 
+### User Story 4 - Direct SQL Identity Fast Path for Name, Email & Phone Lookups (Priority: P1)
+
+When an HR user searches for a unique candidate identifier—such as a candidate's name (`"ehab ayman"`, `"sara"`), email address (`"sara.ahmed@gmail.com"`, `"@5d-vr.com"`), or phone number (`"+20 11 2940 1122"`, `"01129401122"`)—the search engine checks SQL identity columns first and, on match, returns only the matching candidate(s) directly without calling `embedText()` or pulling in semantically nearby regional names.
+
+**Why this priority**: In dense vector space, regional names (e.g., `"Ehab Ayman"` and `"Sara Ahmed"`) cluster close together, causing exact name lookups to include unrelated people. Short-circuiting unique identity matches prevents false semantic matches and skips unnecessary embedding calls.
+
+**Independent Test**: Search `"ehab ayman"` in a library containing both Ehab Ayman and Sara Ahmed; verify only Ehab Ayman returns. Search short skill keywords like `"ar"` or `"2026"`; verify they do not trigger the identity fast path and proceed through semantic search normally.
+
 ---
 
 ### Edge Cases
@@ -68,6 +76,8 @@ All query cleaning and threshold adjustments run deterministically in TypeScript
 - **FR-003**: `src/lib/search.ts` MUST export `DEFAULT_SEMANTIC_RELATIVE_MARGIN = 0.12`, `getSemanticRelativeMargin(): number` (reading `SEMANTIC_SEARCH_RELATIVE_MARGIN`, allowing `0` to disable, clamping valid finite values to `[0, 1]`), and `computeEffectiveMaxDistance(maxDistance, bestDistance, relativeMargin): number`.
 - **FR-004**: When `relativeMargin > 0`, `executeDocumentSearch()` MUST query the minimum `cosineDistance` (`bestDistance`) across rows matching the structured SQL filters + `summaryEmbedding IS NOT NULL` + `distance <= maxDistance`, then apply `effectiveMaxDistance = min(maxDistance, bestDistance + relativeMargin)` identically to both `count()` and the paginated document query.
 - **FR-005**: Search MUST make zero LLM chat completion calls and require zero PostgreSQL schema or migration changes.
+- **FR-006**: Before invoking `embedText()`, `executeDocumentSearch()` MUST check whether `params.q` matches unique candidate identity columns (`candidate_name` word-prefix for queries `>= 3` chars without `@`/phone format, `candidate_email` for queries `>= 3` chars, or `candidate_phone` digit-normalized match for `>= 5` digits). If one or more rows match inside active SQL filters, `executeDocumentSearch()` MUST short-circuit directly to SQL results (`mode: 'sql'`) and skip semantic search.
+- **FR-007**: `buildCompositeEmbeddingText()` MUST exclude `candidate_name` so `summary_embedding` represents strictly career attributes (`Title`, `Categories`, `Seniority`, `Skills`, `Languages`, `Summary`), eliminating person-name clustering on non-existent name queries and removing name bias from capability searches.
 
 ### Key Entities
 

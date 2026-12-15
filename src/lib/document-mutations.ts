@@ -56,7 +56,6 @@ export const DocumentPatchSchema = z
 export type DocumentPatchInput = z.infer<typeof DocumentPatchSchema>;
 
 export const EMBEDDING_FIELDS = new Set<keyof DocumentPatchInput>([
-  'candidateName',
   'currentTitle',
   'jobCategories',
   'seniorityLevel',

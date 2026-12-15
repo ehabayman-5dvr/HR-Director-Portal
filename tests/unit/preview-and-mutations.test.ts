@@ -118,8 +118,9 @@ describe('mutations: buildDocumentPatchUpdate', () => {
     ]);
   });
 
-  it('skips re-embedding when only contact/review status fields change', () => {
+  it('skips re-embedding when only identity, contact, or review status fields change', () => {
     const parsed = DocumentPatchSchema.parse({
+      candidateName: 'Omar Khaled Updated',
       candidatePhone: '+20 100 000 0000',
       needsReview: true,
     });
