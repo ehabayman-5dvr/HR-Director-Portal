@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <div className="grid min-h-screen w-full grid-cols-1 bg-[var(--bg)] text-[var(--t)] lg:grid-cols-[minmax(0,1.1fr)_minmax(420px,1fr)]">
+    <div className="grid w-full flex-1 grid-cols-1 text-[var(--t)] lg:grid-cols-[minmax(0,1.1fr)_minmax(420px,1fr)]">
       {/* Left animated CV scanning & sorting showcase */}
       <LoginCvShowcase />
 

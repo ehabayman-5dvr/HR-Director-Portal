@@ -147,7 +147,7 @@ export function DashboardPageSkeleton({
     <main
       role="status"
       aria-busy="true"
-      className="mx-auto min-h-[calc(100vh-64px)] w-full max-w-[1360px] px-6 py-7 lg:px-8"
+      className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-7 lg:px-8"
     >
       <span className="sr-only">Loading CV Library…</span>
       <div className="flex flex-wrap items-end justify-between gap-4">

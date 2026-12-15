@@ -345,7 +345,7 @@ export function DashboardClient({
     queryState.status !== undefined;
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-64px)] w-full max-w-[1360px] px-6 py-7 lg:px-8">
+    <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-7 lg:px-8">
       {/* Header & stats bar matching Dashboard.dc.html */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

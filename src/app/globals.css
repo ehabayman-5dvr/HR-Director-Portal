@@ -611,3 +611,38 @@ html {
   background: #f7f7f9;
   font-weight: 600;
 }
+
+/* Global subtle ambient rose cursor spotlight */
+.ambient-cursor-blob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 480px;
+  height: 480px;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+  opacity: 0;
+  transition: opacity 320ms ease-out;
+  filter: blur(90px);
+  background: radial-gradient(
+    circle,
+    rgba(255, 77, 137, 0.22) 0%,
+    rgba(217, 18, 79, 0.12) 45%,
+    transparent 72%
+  );
+}
+
+[data-theme="light"] .ambient-cursor-blob {
+  background: radial-gradient(
+    circle,
+    rgba(217, 18, 79, 0.14) 0%,
+    rgba(255, 77, 137, 0.08) 45%,
+    transparent 72%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-cursor-blob {
+    display: none;
+  }
+}

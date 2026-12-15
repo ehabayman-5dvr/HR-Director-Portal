@@ -9,7 +9,7 @@ import { getOptionalHrUser } from '@/lib/auth';
 export default async function CareersPage() {
   const hrUser = await getOptionalHrUser();
   return (
-    <div className="relative flex min-h-screen flex-col bg-[var(--bg)] text-[var(--t)]">
+    <div className="relative flex flex-1 flex-col text-[var(--t)]">
       <div className="careers-grid-bg" aria-hidden="true" />
       <div
         className="careers-glow -top-[120px] -right-[80px] h-[520px] w-[520px]"
@@ -21,7 +21,7 @@ export default async function CareersPage() {
         aria-hidden="true"
       />
 
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[var(--b)] bg-[var(--s)]/80 px-6 py-4 backdrop-blur-md lg:px-12">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[var(--b)] bg-[var(--s)]/85 px-6 backdrop-blur-md lg:px-8">
         <Link href="/" className="flex items-center gap-3">
           <Image
             src="/brand/logo-dark.png"
@@ -41,7 +41,7 @@ export default async function CareersPage() {
           />
           <span className="h-[26px] w-px bg-[var(--b2)]" aria-hidden="true" />
           <span className="flex flex-col leading-tight">
-            <strong className="font-[family-name:var(--font-display)] text-[15px] font-semibold">
+            <strong className="font-[family-name:var(--font-display)] text-[15px] font-semibold text-[var(--t)]">
               Careers
             </strong>
             <span className="text-[11px] uppercase tracking-[0.08em] text-[var(--t3)]">
@@ -50,7 +50,7 @@ export default async function CareersPage() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <ThemeToggle />
           {hrUser ? (
             <>
@@ -110,11 +110,6 @@ export default async function CareersPage() {
 
         <CareersUploadCard />
       </main>
-
-      <footer className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--b)] px-6 py-5 text-[12.5px] text-[var(--t3)] lg:px-12">
-        <span>© 2026 5D VR · Future Reality</span>
-        <span>Private candidate intake portal</span>
-      </footer>
     </div>
   );
 }

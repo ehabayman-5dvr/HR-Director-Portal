@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { useTheme } from '@/components/theme-provider';
 import { UserAccountMenu } from '@/components/user-account-menu';
 import { cn } from '@/lib/utils';
 import type { HrUser } from '@/lib/auth-core';
@@ -16,27 +15,34 @@ interface HrHeaderProps {
 
 export function HrHeader({ user }: HrHeaderProps) {
   const pathname = usePathname();
-  const { theme } = useTheme();
   const isLibraryActive = pathname === '/dashboard' || pathname.startsWith('/cv/');
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[var(--b)] bg-[var(--s)] px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[var(--b)] bg-[var(--s)]/85 px-6 backdrop-blur-md lg:px-8">
       <div className="flex items-center gap-3">
         <Link href="/dashboard" className="flex items-center gap-3">
           <Image
-            src={theme === 'light' ? '/brand/logo-light.png' : '/brand/logo-dark.png'}
+            src="/brand/logo-dark.png"
             alt="5D VR"
             width={34}
             height={34}
             priority
-            className="h-[34px] w-[34px] object-contain"
+            className="brand-mark-dark h-[34px] w-[34px] object-contain"
+          />
+          <Image
+            src="/brand/logo-light.png"
+            alt="5D VR"
+            width={34}
+            height={34}
+            priority
+            className="brand-mark-light h-[34px] w-[34px] object-contain"
           />
           <span className="h-[26px] w-px bg-[var(--b2)]" aria-hidden="true" />
           <span className="flex flex-col leading-tight">
             <strong className="font-[family-name:var(--font-display)] text-[15px] font-semibold text-[var(--t)]">
               5D Talent
             </strong>
-            <span className="text-[11px] tracking-[0.08em] text-[var(--t3)]">
+            <span className="text-[11px] uppercase tracking-[0.08em] text-[var(--t3)]">
               HR WORKSPACE
             </span>
           </span>

@@ -9,9 +9,9 @@ export default async function HrWorkspaceLayout({
   const user = await requireHrUser();
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--t)]">
+    <div className="flex flex-1 flex-col text-[var(--t)]">
       <HrHeader user={user} />
-      <div className="flex-1">{children}</div>
+      <div className="flex flex-1 flex-col">{children}</div>
     </div>
   );
 }

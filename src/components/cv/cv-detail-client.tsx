@@ -170,7 +170,7 @@ export function CvDetailClient({
   }, [doc, isReanalyzing]);
 
   return (
-    <div className="flex min-h-[calc(100vh-64px)] flex-col bg-[var(--bg)]">
+    <div className="flex flex-1 flex-col">
       {/* 64px Sub-Header matching CVView.dc.html */}
       <header className="flex h-16 flex-none items-center justify-between border-b border-[var(--b)] bg-[var(--s)] px-5 sm:px-8">
         <div className="flex items-center gap-1.5 text-[13px] text-[var(--t3)]">

@@ -5,7 +5,7 @@ export default function CvDetailLoading() {
     <div
       aria-busy="true"
       aria-label="Loading candidate CV"
-      className="flex min-h-[calc(100vh-64px)] flex-col bg-[var(--bg)]"
+      className="flex flex-1 flex-col"
     >
       {/* Sub-header skeleton matching 64px top bar */}
       <div className="flex h-16 flex-none items-center justify-between border-b border-[var(--b)] bg-[var(--s)] px-5 sm:px-8">

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { AmbientCursorBlob } from '@/components/ambient-cursor-blob';
+import { SiteFooter } from '@/components/site-footer';
 import { ThemeProvider } from '@/components/theme-provider';
 import './globals.css';
 
@@ -53,8 +55,12 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen bg-[var(--bg)] text-[var(--t)] font-sans antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+      <body className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--t)] font-sans antialiased">
+        <ThemeProvider>
+          <AmbientCursorBlob />
+          <div className="relative z-10 flex flex-1 flex-col">{children}</div>
+          <SiteFooter />
+        </ThemeProvider>
       </body>
     </html>
   );

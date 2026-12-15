@@ -3,7 +3,7 @@ import { ArrowLeft, FileSearch } from 'lucide-react';
 
 export default function CvNotFoundPage() {
   return (
-    <main className="flex min-h-[calc(100vh-64px)] items-center justify-center px-6 py-12">
+    <main className="flex flex-1 items-center justify-center px-6 py-12">
       <div className="w-full max-w-md rounded-2xl border border-[var(--b)] bg-[var(--s)] p-8 text-center shadow-sm">
         <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-[var(--brs)] text-[var(--br)]">
           <FileSearch className="h-6 w-6" aria-hidden="true" />
